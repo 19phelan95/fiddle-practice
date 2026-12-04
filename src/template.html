@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fiddle Practice</title>
+<!--__PWA_HEAD__-->
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <h1>Fiddle Practice</h1>
+    <div class="top-right">
+      <button type="button" id="top-stop" class="pill" hidden aria-label="Stop the metronome"><span class="pulse"></span><span id="top-stop-text">Stop</span></button>
+      <button type="button" id="btn-settings" class="icon-btn" aria-label="Sound settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Scales -->
+    <section id="view-scales" class="view" aria-label="Scales">
+      <div class="two-col">
+        <div class="col-board">
+          <button type="button" id="key-btn" class="keybtn" aria-haspopup="dialog">
+            <span class="key-name" id="key-name">D major</span>
+            <span class="key-sig" id="key-sig"></span>
+            <span class="key-change">Change key</span>
+          </button>
+          <div class="seg" id="seg-pattern" role="group" aria-label="What to practise"></div>
+          <div class="chips" id="chips-chord" role="group" aria-label="Which chord" hidden></div>
+          <div class="board-wrap"><svg id="fb" class="fb" role="group" aria-label="Fingerboard chart"></svg></div>
+          <div class="seg seg-small" id="seg-label" role="group" aria-label="What the dots show"></div>
+          <p class="tapline" id="tapline" aria-live="polite">Tap any dot to hear that note.</p>
+        </div>
+        <div class="col-side">
+          <div class="card">
+            <h2>On the stave</h2>
+            <div class="staff-scroll" id="staff" tabindex="0"></div>
+            <div class="chips" id="chips-range" role="group" aria-label="How much of the scale"></div>
+          </div>
+          <div class="card">
+            <h2>Play along</h2>
+            <div class="field"><span class="field-label">Rhythm</span><div class="chips" id="chips-rhythm" role="group" aria-label="Rhythm"></div></div>
+            <p class="hint" id="rhythm-hint"></p>
+            <div class="field"><span class="field-label">Bowing</span><div class="chips" id="chips-bowing" role="group" aria-label="Bowing"></div></div>
+            <p class="hint bowkey"><span class="bowmark" id="bowkey-down"></span> down bow <span class="bowmark" id="bowkey-up"></span> up bow</p>
+            <div class="field"><span class="field-label">Drone</span><div class="chips" id="chips-drone" role="group" aria-label="Drone"></div></div>
+            <div class="switches">
+              <label class="switch" for="sw-loop"><input type="checkbox" id="sw-loop"><span>Keep repeating</span></label>
+              <label class="switch" for="sw-click"><input type="checkbox" id="sw-click"><span>Click while it plays</span></label>
+            </div>
+          </div>
+          <div class="card" id="card-fingers">
+            <h2>Where the fingers sit</h2>
+            <ul class="tips" id="finger-tips"></ul>
+            <div class="fingerrows" id="finger-rows"></div>
+          </div>
+          <div class="card" id="card-about">
+            <h2 id="about-title">About this key</h2>
+            <div id="about-body"></div>
+          </div>
+        </div>
+      </div>
+      <div class="transport" id="transport">
+        <button type="button" id="play-btn" class="primary playbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-play" d="M8 5v14l11-7z"/><rect class="ic-stop" x="6" y="6" width="12" height="12" rx="2"/></svg><span id="play-text">Play</span></button>
+        <div class="tempo">
+          <button type="button" id="tempo-down" class="step" aria-label="Slower">&minus;</button>
+          <div class="tempo-read"><b id="tempo-val">72</b><small>a minute</small></div>
+          <button type="button" id="tempo-up" class="step" aria-label="Faster">+</button>
+        </div>
+        <div class="beatdots" id="s-dots" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- Metronome -->
+    <section id="view-metronome" class="view" aria-label="Metronome" hidden>
+      <div class="narrow">
+        <div class="card metro">
+          <div class="beatdots big" id="m-dots" aria-hidden="true"></div>
+          <div class="bpm-row">
+            <button type="button" id="m-minus" class="step big" aria-label="Slower">&minus;</button>
+            <div class="bpm"><b id="m-bpm">72</b><small>clicks a minute</small></div>
+            <button type="button" id="m-plus" class="step big" aria-label="Faster">+</button>
+          </div>
+          <input type="range" id="m-slider" min="40" max="240" step="1" aria-label="Tempo">
+          <div class="row">
+            <button type="button" id="m-tap" class="ghost">Tap the tempo</button>
+            <button type="button" id="m-start" class="primary playbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-play" d="M8 5v14l11-7z"/><rect class="ic-stop" x="6" y="6" width="12" height="12" rx="2"/></svg><span id="m-start-text">Start</span></button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Kind of tune</h2>
+          <div class="chips" id="m-types" role="group" aria-label="Kind of tune"></div>
+          <p class="hint" id="m-hint"></p>
+          <div class="switches">
+            <label class="switch" for="m-sub"><input type="checkbox" id="m-sub"><span>Soft clicks on the notes in between</span></label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tuner -->
+    <section id="view-tuner" class="view" aria-label="Tuner" hidden>
+      <div class="narrow">
+        <div class="card tuner">
+          <div class="seg" id="t-mode" role="group" aria-label="Tuner mode"></div>
+          <div class="t-strings" id="t-strings" aria-hidden="true"></div>
+          <div class="t-note" id="t-note">&ndash;</div>
+          <div class="t-meter" aria-hidden="true">
+            <div class="t-zone"></div>
+            <div class="t-ticks"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="t-needle" id="t-needle"></div>
+          </div>
+          <div class="t-scale" aria-hidden="true"><span>flat</span><span>in tune</span><span>sharp</span></div>
+          <p class="t-status" id="t-status" aria-live="polite">Press Listen, then bow one string.</p>
+          <button type="button" id="t-listen" class="primary">Listen</button>
+        </div>
+        <div class="card">
+          <h2>Tune by ear</h2>
+          <p class="hint">Tap a string name to hear its note for a few seconds, then match your string to it.</p>
+          <div class="row refs" id="t-refs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ear training -->
+    <section id="view-ear" class="view" aria-label="Ear training" hidden>
+      <div class="two-col ear-layout">
+        <div class="card ear-q">
+          <div class="card-head"><h2>Find the note</h2><button type="button" id="ear-key-btn" class="link" aria-haspopup="dialog"><span id="ear-key-name">D major</span>, change</button></div>
+          <p class="ear-msg" id="ear-msg" aria-live="polite">You will hear the home note, then a mystery note. Tap the mystery note on the fingerboard.</p>
+          <div class="ear-btns">
+            <button type="button" id="ear-new" class="primary">Play a note</button>
+            <button type="button" id="ear-again" class="ghost">Hear it again</button>
+            <button type="button" id="ear-home" class="ghost">Home note</button>
+            <button type="button" id="ear-show" class="ghost">Show me</button>
+          </div>
+        </div>
+        <div class="col-board ear-board">
+          <div class="board-wrap"><svg id="ear-fb" class="fb" role="group" aria-label="Fingerboard: tap the note you heard"></svg></div>
+        </div>
+        <div class="card ear-opts">
+          <div class="scoreline"><span>Right first time <b id="ear-score">0 of 0</b></span><span>In a row <b id="ear-streak">0</b></span><span>Best <b id="ear-best">0</b></span></div>
+          <h2>How hard</h2>
+          <div class="chips" id="ear-levels" role="group" aria-label="Difficulty"></div>
+          <div class="switches">
+            <label class="switch" for="ear-names"><input type="checkbox" id="ear-names"><span>Show note names on the dots</span></label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Practice log -->
+    <section id="view-log" class="view" aria-label="Practice log" hidden>
+      <div class="narrow wide">
+        <div class="card today">
+          <div class="today-top">
+            <div><h2>Today</h2><div class="timer" id="log-timer">0:00</div></div>
+            <div class="today-stats"><div><b id="log-streak">0</b><small id="log-streak-label">days in a row</small></div><div><b id="log-week">0 min</b><small>this week</small></div></div>
+          </div>
+          <div class="row">
+            <button type="button" id="log-start" class="primary full">Start practice</button>
+            <button type="button" id="log-minus" class="ghost" aria-label="Take off five minutes">&minus;5 min</button>
+            <button type="button" id="log-plus" class="ghost" aria-label="Add five minutes">+5 min</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Key of the day</h2>
+          <p class="hint" id="log-kotd-text"></p>
+          <button type="button" id="log-kotd" class="ghost">Open it in Scales</button>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Today’s routine</h2><button type="button" id="log-edit" class="link">Edit</button></div>
+          <ul class="routine" id="log-routine"></ul>
+          <form class="addrow" id="log-add-form" hidden><input type="text" id="log-add-text" placeholder="Add a step" aria-label="New routine step" maxlength="80"><button type="submit" class="ghost">Add</button></form>
+        </div>
+        <div class="card">
+          <h2>Notes for today</h2>
+          <textarea id="log-note" rows="3" placeholder="Which tunes? What went well? What to pick up tomorrow?" aria-label="Notes for today"></textarea>
+        </div>
+        <div class="card">
+          <h2>Last four weeks</h2>
+          <div class="cal-head" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+          <div class="cal" id="log-cal"></div>
+          <p class="hint" id="log-day" aria-live="polite">Tap a day to see what you did.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs" aria-label="Sections">
+    <button type="button" data-tab="scales" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M12 3v18M17 3v18"/><circle class="solid" cx="7" cy="9" r="2.3"/><circle class="solid" cx="12" cy="15" r="2.3"/><circle class="solid" cx="17" cy="8" r="2.3"/></svg><span>Scales</span></button>
+    <button type="button" data-tab="metronome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 18H5z"/><path d="M12 16l5-10"/></svg><span>Metronome</span></button>
+    <button type="button" data-tab="tuner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17a8.5 8.5 0 0 1 17 0"/><path d="M12 17l4.5-7"/><circle class="solid" cx="12" cy="17" r="1.6"/></svg><span>Tuner</span></button>
+    <button type="button" data-tab="ear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10a5 5 0 1 1 10 0c0 3-3 3.6-3 6.2a3 3 0 0 1-5.6 1.5"/><path d="M10 10.5a2 2 0 1 1 4 0"/></svg><span>Ear</span></button>
+    <button type="button" data-tab="log"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><span>Practice</span></button>
+  </nav>
+</div>
+
+<!-- Key picker -->
+<div class="sheet" id="sheet-keys" role="dialog" aria-modal="true" aria-labelledby="sheet-keys-title" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head"><h2 id="sheet-keys-title">Choose a key</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-body" id="keys-body"></div>
+  </div>
+</div>
+
+<!-- Sound settings -->
+<div class="sheet" id="sheet-settings" role="dialog" aria-modal="true" aria-labelledby="sheet-settings-title" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head"><h2 id="sheet-settings-title">Sound</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-body">
+      <label class="slider" for="vol-click"><span>Click</span><input type="range" id="vol-click" min="0" max="1" step="0.05"></label>
+      <label class="slider" for="vol-notes"><span>Notes</span><input type="range" id="vol-notes" min="0" max="1" step="0.05"></label>
+      <label class="slider" for="vol-drone"><span>Drone</span><input type="range" id="vol-drone" min="0" max="1" step="0.05"></label>
+      <div class="a4row"><span>Tuning: A =</span><button type="button" id="a4-down" class="step" aria-label="Lower">&minus;</button><b id="a4-val">440</b><button type="button" id="a4-up" class="step" aria-label="Higher">+</button><span>Hz</span></div>
+      <p class="hint">On an iPhone, sound also needs the volume buttons turned up.</p>
+      <div class="danger">
+        <button type="button" id="reset-btn" class="ghost">Erase the practice log</button>
+        <span id="reset-confirm" hidden>Sure? <button type="button" id="reset-yes" class="link">Yes, erase it</button> <button type="button" id="reset-no" class="link">Keep it</button></span>
+      </div>
+      <p class="fine" id="about-app">Fiddle Practice works without the internet. Nothing you do here leaves this device. Music symbols from the Bravura font, SIL Open Font License.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>
