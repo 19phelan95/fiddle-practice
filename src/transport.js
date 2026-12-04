@@ -3,11 +3,11 @@
 
 const RHYTHMS = {
   slow: {
-    id: 'slow', label: 'Long notes', offsets: [0], beats: 4, hint: 'One note per click. Use the whole bow and listen to the tuning.',
+    id: 'slow', short: 'Long', label: 'Long notes', offsets: [0], beats: 4, hint: 'One note per click. Use the whole bow and listen to the tuning.',
     bowings: [{ id: 'single', label: 'One bow per note', groups: [1] }, { id: 'slur2', label: 'Two notes per bow', groups: [2] }],
   },
   reel: {
-    id: 'reel', label: 'Reel', offsets: [0, 0.5], beats: 4, hint: 'Two even notes per click: “black-and, deck-er”.',
+    id: 'reel', short: 'Reel', label: 'Reel', offsets: [0, 0.5], beats: 4, hint: 'Two even notes per click: “black-and, deck-er”.',
     bowings: [
       { id: 'single', label: 'Single bows', groups: [1] },
       { id: 'slur2', label: 'Slur in twos', groups: [2] },
@@ -16,14 +16,14 @@ const RHYTHMS = {
     ],
   },
   hornpipe: {
-    id: 'hornpipe', label: 'Hornpipe', offsets: [0, 2 / 3], beats: 4, hint: 'Long, short, long, short: a bouncy swing, like “hump-ty, dump-ty”.',
+    id: 'hornpipe', short: 'Hornpipe', label: 'Hornpipe', offsets: [0, 2 / 3], beats: 4, hint: 'Long, short, long, short: a bouncy swing, like “hump-ty, dump-ty”.',
     bowings: [
       { id: 'single', label: 'Single bows', groups: [1] },
       { id: 'across', label: 'Slur short into long', lead: 1, groups: [2] },
     ],
   },
   jig: {
-    id: 'jig', label: 'Jig', offsets: [0, 1 / 3, 2 / 3], beats: 2, hint: 'Three notes per click: “rash-ers-and, saus-a-ges”.',
+    id: 'jig', short: 'Jig', label: 'Jig', offsets: [0, 1 / 3, 2 / 3], beats: 2, hint: 'Three notes per click: “rash-ers-and, saus-a-ges”.',
     bowings: [
       { id: 'single', label: 'Single bows', groups: [1] },
       { id: 'two1', label: 'Slur two, then one', groups: [2, 1] },
@@ -75,23 +75,38 @@ const Transport = (() => {
   const st = { bpm: 80, running: false, mode: null, clickOn: true, subOn: true, loop: true, meter: { beats: 4, sub: 1, swing: false } };
   const handlers = {};
   let timer = null, rafId = null, nextBeatTime = 0, beatNo = 0, ex = null, queue = [], ended = false;
+  let exStart = 0, barOrigin = 0, pending = null;
 
   function on(evt, fn) { (handlers[evt] = handlers[evt] || []).push(fn); }
   function emit(evt, data) { (handlers[evt] || []).forEach((fn) => { try { fn(data); } catch (e) { console.error(e); } }); }
 
   function scheduleBeat(b, t) {
-    const spb = 60 / st.bpm, m = st.meter;
+    const spb = 60 / st.bpm;
     if (st.mode === 'exercise') {
-      const countIn = m.beats;
-      if (b < countIn) {
-        Sound.click(t, b === 0 ? 'accent' : 'beat');
-        queue.push({ time: t, type: 'beat', beatInBar: b, countIn: true, left: countIn - b });
+      if (pending) {
+        // A change was asked for mid-play: click out the rest of this bar, then start the new pattern on the bar line.
+        const beats = st.meter.beats;
+        const from = Math.max(b, pending.earliest);
+        const swapAt = from + ((beats - ((from - barOrigin) % beats)) % beats);
+        if (b < swapAt) {
+          Sound.click(t, 'beat');
+          queue.push({ time: t, type: 'beat', beatInBar: (b - barOrigin) % beats, countIn: true, left: swapAt - b });
+          return true;
+        }
+        ex = pending.exercise; st.meter = pending.meter; exStart = barOrigin = b; pending = null;
+      }
+      const m = st.meter;
+      if (b < exStart) {
+        Sound.click(t, b === barOrigin ? 'accent' : 'beat');
+        queue.push({ time: t, type: 'beat', beatInBar: b - barOrigin, countIn: true, left: exStart - b });
         return true;
       }
-      let pos = b - countIn;
+      let pos = b - exStart;
       if (pos >= ex.totalBeats) {
         if (!st.loop) { queue.push({ time: t, type: 'end' }); return false; }
-        pos %= ex.totalBeats;
+        exStart += Math.floor(pos / ex.totalBeats) * ex.totalBeats;
+        barOrigin = exStart;
+        pos = b - exStart;
       }
       const inBar = pos % m.beats;
       if (st.clickOn) Sound.click(t, inBar === 0 ? 'accent' : 'beat');
@@ -110,6 +125,7 @@ const Transport = (() => {
       });
       return true;
     }
+    const m = st.meter;
     const inBar = b % m.beats;
     if (st.clickOn) {
       Sound.click(t, inBar === 0 ? 'accent' : 'beat');
@@ -162,6 +178,8 @@ const Transport = (() => {
     halt();
     st.running = true; st.mode = mode; ex = exercise || null;
     beatNo = 0; ended = false;
+    barOrigin = 0; pending = null;
+    exStart = mode === 'exercise' ? st.meter.beats : 0;   // one bar of count-in
     nextBeatTime = c.currentTime + 0.15;
     timer = setInterval(tick, 25);
     tick();
@@ -174,12 +192,21 @@ const Transport = (() => {
     st.mode = null;
     emit('state', st);
   }
+  /* Change what is being played without stopping. Returns false if nothing is playing. */
+  function swap(exercise, meter) {
+    if (!st.running || st.mode !== 'exercise') return false;
+    pending = { exercise, meter, earliest: beatNo + 1 };
+    ended = false;
+    queue = queue.filter((e) => e.type !== 'note' && e.type !== 'end');
+    Sound.stopNotes();
+    return true;
+  }
   function setBpm(v) {
     st.bpm = Math.max(30, Math.min(260, Math.round(v)));
     emit('tempo', st.bpm);
   }
 
-  return { st, on, start, stop, setBpm };
+  return { st, on, start, stop, swap, setBpm };
 })();
 
 if (typeof module !== 'undefined') module.exports = { RHYTHMS, TUNE_TYPES, buildExercise };

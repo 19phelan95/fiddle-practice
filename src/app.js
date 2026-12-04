@@ -6,11 +6,28 @@ const App = (() => {
   const TABS = ['scales', 'metronome', 'tuner', 'ear', 'log'];
   const hooks = {
     tuner: { hide: () => TunerUI.hide() },
-    ear: { hide: () => EarUI.hide() },
+    ear: { show: () => EarUI.show(), hide: () => EarUI.hide() },
+    scales: { show: () => ScalesUI.show() },
     log: { show: () => LogUI.show() },
     metronome: { show: () => MetronomeUI.render() },
   };
   let current = null, wakeLock = null, keyPick = null;
+  const phone = window.matchMedia('(max-width: 759px)');
+
+  /* A few blocks live in different places on a phone: the full stave and the notes on the key go into a sheet,
+     the play-along options into the drawer above the bar. */
+  function relocate() {
+    const small = phone.matches;
+    (small ? $('#about-stave-slot') : $('#card-stave')).appendChild($('#staff'));
+    (small ? $('#play-drawer-body') : $('#card-play')).appendChild($('#play-fields'));
+    (small ? $('#about-sheet-body') : $('#about-slot')).appendChild($('#about-cards'));
+    if (!small) { ScalesUI.closeDrawer(); $('#sheet-about').hidden = true; }
+  }
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { if (current === 'scales') ScalesUI.show(); if (current === 'ear') EarUI.show(); }, 200);
+  });
 
   function topPill() {
     const st = Transport.st;
@@ -24,6 +41,8 @@ const App = (() => {
     if (!TABS.includes(tab)) tab = 'scales';
     if (current && current !== tab && hooks[current] && hooks[current].hide) hooks[current].hide();
     current = tab;
+    document.body.setAttribute('data-tab', tab);
+    ScalesUI.closeDrawer();
     $$('.view').forEach((v) => { v.hidden = v.id !== 'view-' + tab; });
     $$('.tabs button').forEach((b) => {
       if (b.getAttribute('data-tab') === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -89,6 +108,7 @@ const App = (() => {
     $('#reset-no').addEventListener('click', () => { $('#reset-confirm').hidden = true; });
     $('#reset-yes').addEventListener('click', () => { Store.reset(); $('#reset-confirm').hidden = true; LogUI.show(); EarUI.keyChanged(); closeSheets(); });
     $('#btn-settings').addEventListener('click', () => openSheet('#sheet-settings'));
+    $('#btn-about').addEventListener('click', () => openSheet('#sheet-about'));
   }
 
   function init() {
@@ -98,6 +118,8 @@ const App = (() => {
     Transport.on('tempo', (bpm) => { S.bpm = bpm; Store.save(); topPill(); });
     Transport.on('state', () => { topPill(); refreshWake(); });
 
+    relocate();
+    if (phone.addEventListener) phone.addEventListener('change', relocate); else phone.addListener(relocate);
     ScalesUI.init();
     MetronomeUI.init();
     TunerUI.init();
@@ -109,7 +131,7 @@ const App = (() => {
     $$('.tabs button').forEach((b) => b.addEventListener('click', () => show(b.getAttribute('data-tab'))));
     $('#top-stop').addEventListener('click', () => Transport.stop());
     $$('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('[data-close]')) closeSheets(); }));
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheets(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheets(); ScalesUI.closeDrawer(); } });
     $('#keys-body').addEventListener('click', (e) => {
       const b = e.target.closest('.keyopt');
       if (!b) return;

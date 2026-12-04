@@ -6,7 +6,9 @@ const SIG_STEPS = {
   flat: { B: 4, E: 7, A: 3, D: 6, G: 2, C: 5, F: 1 },
 };
 
-function renderStaff(host, key, ex) {
+/* opt.compact leaves out the row of note names; opt.scale shrinks the whole drawing (used for the strip on a phone). */
+function renderStaff(host, key, ex, opt) {
+  const compact = !!(opt && opt.compact), plain = !!(opt && opt.plain), zoom = (opt && opt.scale) || 1;
   const sp = 10, top = 62, bottom = top + 4 * sp;
   const stepY = (d) => bottom - d * sp / 2;
   const gs = sp / (GLYPH_UPM / 4);
@@ -20,18 +22,20 @@ function renderStaff(host, key, ex) {
   x += 16;
 
   const per = ex.rhythm.offsets.length, beats = ex.rhythm.beats, dx = 31;
-  const xs = [], bars = [];
+  const xs = [], barAt = [];
   ex.notes.forEach((n, i) => {
     if (i > 0) {
       const onBeat = Math.abs(n.beat - Math.round(n.beat)) < 1e-6;
-      const prev = x;
       x += dx;
       if (per > 1 && onBeat) x += 7;
-      if (onBeat && Math.round(n.beat) % beats === 0) { x += 6; bars.push((prev + x) / 2); }
+      if (!plain && onBeat && Math.round(n.beat) % beats === 0) { x += 6; barAt.push(i); }
     }
     xs.push(x);
   });
-  const width = Math.ceil(x + 30);
+  const natural = Math.ceil(x + 30);
+  const width = Math.max(natural, Math.floor(((opt && opt.minWidth) || 0) / zoom));
+  if (width > natural) { const add = (width - natural) / xs.length; xs.forEach((v, i) => { xs[i] = v + add * (i + 0.5); }); }
+  const bars = barAt.map((i) => (xs[i - 1] + xs[i]) / 2);
   const ys = ex.notes.map((n) => stepY(n.note.staffStep));
 
   for (let i = 0; i < 5; i++) out += '<line class="st-line" x1="2" x2="' + (width - 2) + '" y1="' + (top + i * sp) + '" y2="' + (top + i * sp) + '"/>';
@@ -48,10 +52,10 @@ function renderStaff(host, key, ex) {
     out += '<g class="st-note' + (tonic ? ' tonic' : '') + '" data-i="' + i + '">'
       + '<line class="st-stem" x1="' + (cx + (up ? 5.9 : -5.9)).toFixed(1) + '" x2="' + (cx + (up ? 5.9 : -5.9)).toFixed(1) + '" y1="' + (cy + (up ? -1 : 1)) + '" y2="' + (cy + (up ? -31 : 31)) + '"/>'
       + '<ellipse cx="' + cx.toFixed(1) + '" cy="' + cy + '" rx="6.4" ry="4.5" transform="rotate(-22 ' + cx.toFixed(1) + ' ' + cy + ')"/>'
-      + '<text class="st-name" x="' + cx.toFixed(1) + '" y="153">' + n.note.name + '</text></g>';
+      + (compact ? '' : '<text class="st-name" x="' + cx.toFixed(1) + '" y="153">' + n.note.name + '</text>') + '</g>';
   });
 
-  ex.strokes.forEach((s) => {
+  (plain ? [] : ex.strokes).forEach((s) => {
     const x1 = xs[s.from], x2 = xs[s.to];
     if (s.to > s.from) {
       let yTop = 1e9;
@@ -64,7 +68,8 @@ function renderStaff(host, key, ex) {
       : glyph(GLYPHS.upBow, x1 - 3.6, 19, 'st-bow', 0.029);
   });
 
-  host.innerHTML = '<svg class="staff-svg" width="' + width + '" height="162" viewBox="0 0 ' + width + ' 162" role="img" aria-label="'
+  const tall = compact ? 136 : 162;
+  host.innerHTML = '<svg class="staff-svg" width="' + Math.round(width * zoom) + '" height="' + Math.round(tall * zoom) + '" viewBox="0 0 ' + width + ' ' + tall + '" role="img" aria-label="'
     + key.name + ' on the treble stave: ' + ex.notes.map((n) => n.note.name).join(' ') + '">' + out + '</svg>';
   host.scrollLeft = 0;
   const groups = host.querySelectorAll('.st-note');
@@ -74,7 +79,7 @@ function renderStaff(host, key, ex) {
     if (idx == null || !groups[idx]) return;
     groups[idx].classList.add('on');
     if (host.scrollWidth > host.clientWidth + 4) {
-      const target = Math.max(0, xs[idx] - host.clientWidth * 0.45);
+      const target = Math.max(0, xs[idx] * zoom - host.clientWidth * 0.45);
       if (Math.abs(host.scrollLeft - target) > 40) host.scrollTo({ left: target, behavior: 'smooth' });
     }
   }

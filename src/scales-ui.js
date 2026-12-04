@@ -9,7 +9,8 @@ function beatDots(host, n, on, label) {
 
 const ScalesUI = (() => {
   const S = Store.data.settings;
-  let key, seq, ex, fb, staff, chords, rangeOpts, range, bowing, droneSig = '', tapTimer = null;
+  let key, seq, ex, fb, chords, rangeOpts, range, bowing, droneSig = '', hintTimer = null;
+  let staves = [], sig = '', activeMidi = null, activeIdx = null;
 
   function compute() {
     key = keyById(S.keyId);
@@ -18,14 +19,20 @@ const ScalesUI = (() => {
     if (!key.mode.chordDegrees.includes(S.chordDegree)) S.chordDegree = 0;
     const rootDeg = S.pattern === 'arpeggio' ? S.chordDegree : 0;
     rangeOpts = rangeOptions(lowestMidiOfDegree(key, rootDeg));
-    if (S.pattern === 'thirds') rangeOpts = rangeOpts.filter((o) => o.id !== 'full');
-    range = rangeOpts.some((o) => o.id === S.range) ? S.range : rangeOpts[0].id;
+    if (S.pattern === 'thirds') rangeOpts[3].ok = false;      // thirds run within the octave(s)
+    range = rangeOpts.some((o) => o.id === S.range && o.ok) ? S.range : rangeOpts[0].id;
     const R = RHYTHMS[S.rhythm] || RHYTHMS.slow;
     S.rhythm = R.id;
     bowing = R.bowings.some((b) => b.id === S.bowing) ? S.bowing : R.bowings[0].id;
     seq = buildSequence(key, S.pattern, range, rootDeg);
     ex = buildExercise(seq, S.rhythm, bowing);
   }
+  /* Everything that decides which notes are played and when. If this is unchanged, playback carries on untouched. */
+  function signature() {
+    return [key.id, S.pattern, S.pattern === 'arpeggio' ? S.chordDegree : 0, range, S.rhythm, bowing].join('|');
+  }
+  function playing() { return Transport.st.running && Transport.st.mode === 'exercise'; }
+  function meterOf(e) { return { beats: e.rhythm.beats, sub: 1, swing: false }; }
 
   function markers() {
     const inSeq = new Set(seq.map((n) => n.midi));
@@ -33,11 +40,11 @@ const ScalesUI = (() => {
     const out = [];
     allNotes(key).forEach((n) => {
       positionsFor(n).forEach((p) => {
-        const active = inSeq.has(n.midi);
-        if (!active && !p.primary) return;
+        const live = inSeq.has(n.midi);
+        if (!live && !p.primary) return;
         out.push({
           midi: n.midi, string: p.string, offset: p.offset, alt: !p.primary,
-          role: !active ? 'dim' : n.degree === rootDeg ? 'tonic' : 'note',
+          role: !live ? 'dim' : n.degree === rootDeg ? 'tonic' : 'note',
           label: S.labelMode === 'finger' ? String(p.finger) : S.labelMode === 'degree' ? String(n.degree + 1) : n.name,
           title: n.name + ', ' + fingerText(p),
         });
@@ -46,34 +53,24 @@ const ScalesUI = (() => {
     return out;
   }
 
-  function defaultTapline() {
+  /* The one line under the fingerboard: a pointer for this key, or what was just tapped. */
+  function defaultHint() {
     if (S.pattern === 'arpeggio') {
       const c = chords.find((x) => x.rootDegree === S.chordDegree) || chords[0];
-      return 'The ' + c.longName + ' chord is ' + c.spelled + '. Tap any dot to hear it.';
+      return c.longName + ' chord: ' + c.spelled;
     }
-    if (S.pattern === 'thirds') return 'Thirds skip a note each time: 1 to 3, 2 to 4, 3 to 5. Tap any dot to hear it.';
-    return 'Green dots are the home note. Tap any dot to hear it.';
+    if (S.pattern === 'thirds') return 'Thirds skip a note: 1 to 3, 2 to 4, 3 to 5';
+    return fingerPattern(key).short;
   }
-
-  function renderFingers() {
-    const fp = fingerPattern(key);
-    $('#finger-tips').innerHTML = fp.tips.map((t) => '<li>' + esc(t) + '</li>').join('');
-    let h = '<div class="frow fhead"><b></b>' + ['open', '1st', '2nd', '3rd', '4th'].map((t) => '<div class="fcell">' + t + '</div>').join('') + '</div>';
-    fp.perString.forEach((ps) => {
-      h += '<div class="frow"><b>' + ps.string + '</b>';
-      for (let f = 0; f <= 4; f++) {
-        const c = ps.cells.find((x) => x.finger === f);
-        h += c
-          ? '<div class="fcell' + (c.degree === 0 ? ' tonic' : '') + '"><b>' + esc(c.name) + '</b><i>' + (c.qual || '&nbsp;') + '</i></div>'
-          : '<div class="fcell"><b>&middot;</b><i>&nbsp;</i></div>';
-      }
-      h += '</div>';
-    });
-    $('#finger-rows').innerHTML = h;
+  function hint(text, ms) {
+    clearTimeout(hintTimer);
+    $('#tapline').textContent = text;
+    if (ms) hintTimer = setTimeout(() => { $('#tapline').textContent = defaultHint(); }, ms);
   }
 
   function renderAbout() {
     $('#about-title').textContent = 'About ' + key.name;
+    $('#sheet-about-title').textContent = key.name;
     let h = '<p>' + esc(key.mode.blurb) + '</p>';
     if (key.mode.id === 'major') {
       const d = key.degrees;
@@ -81,10 +78,25 @@ const ScalesUI = (() => {
     } else {
       h += '<p>It uses the same notes as <b>' + esc(key.parentName) + '</b>, so the fingers sit in the same places. Only the home note changes: here it is <b>' + noteName(key.tonic) + '</b>.</p>';
     }
-    h += '<p>Backing chords you will hear most: <b>' + chords.map((c) => esc(c.name)).join(', ') + '</b>.</p>';
+    h += '<p>' + signatureText(key) + '. Backing chords you will hear most: <b>' + chords.map((c) => esc(c.name)).join(', ') + '</b>.</p>';
     const tunes = TUNES[key.id];
     if (tunes) h += '<div><p>Tunes usually played in ' + esc(key.name) + ':</p><ul class="tunes">' + tunes.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul></div>';
     $('#about-body').innerHTML = h;
+
+    const fp = fingerPattern(key);
+    $('#finger-tips').innerHTML = fp.tips.map((t) => '<li>' + esc(t) + '</li>').join('');
+    let rows = '<div class="frow fhead"><b></b>' + ['open', '1st', '2nd', '3rd', '4th'].map((t) => '<div class="fcell">' + t + '</div>').join('') + '</div>';
+    fp.perString.forEach((ps) => {
+      rows += '<div class="frow"><b>' + ps.string + '</b>';
+      for (let f = 0; f <= 4; f++) {
+        const c = ps.cells.find((x) => x.finger === f);
+        rows += c
+          ? '<div class="fcell' + (c.degree === 0 ? ' tonic' : '') + '"><b>' + esc(c.name) + '</b><i>' + (c.qual || '&nbsp;') + '</i></div>'
+          : '<div class="fcell"><b>&middot;</b><i>&nbsp;</i></div>';
+      }
+      rows += '</div>';
+    });
+    $('#finger-rows').innerHTML = rows;
   }
 
   function applyDrone() {
@@ -93,46 +105,72 @@ const ScalesUI = (() => {
       const t = lowestMidiOfDegree(key, 0);
       want = S.drone === 'fifth' ? [t, t + 7] : [t];
     }
-    const sig = want.join(',');
-    if (sig === droneSig) return;
-    droneSig = sig;
+    const s = want.join(',');
+    if (s === droneSig) return;
+    droneSig = s;
     if (want.length) Sound.startDrone(want); else Sound.stopDrone();
     App.refreshWake();
   }
 
   function render() {
-    if (Transport.st.running && Transport.st.mode === 'exercise') Transport.stop();
     compute();
+    const newSig = signature();
+    const changed = newSig !== sig;
+    sig = newSig;
+    if (changed && playing()) {
+      // Keep going: the transport clicks out the bar, then starts the new pattern on the next bar line.
+      activeMidi = activeIdx = null;
+      Transport.swap(ex, meterOf(ex));
+    }
     const set = (prop) => (id) => { S[prop] = id; Store.save(); render(); };
-    $('#key-name').textContent = key.name;
-    $('#key-sig').textContent = signatureText(key);
+    $('#top-key-name').textContent = key.name;
+    $('#top-key-sig').textContent = key.sharps.length ? key.sharps.map((l) => l + '♯').join(' ') : key.flats.length ? key.flats.map((l) => l + '♭').join(' ') : 'no ♯ or ♭';
     choice($('#seg-pattern'), [{ id: 'scale', label: 'Scale' }, { id: 'arpeggio', label: 'Arpeggio' }, { id: 'thirds', label: 'Thirds' }], S.pattern, set('pattern'));
-    const cc = $('#chips-chord');
-    cc.hidden = S.pattern !== 'arpeggio';
-    choice(cc, chords.map((c) => ({ id: String(c.rootDegree), label: c.name })), String(S.chordDegree), (id) => { S.chordDegree = Number(id); Store.save(); render(); });
     fb.render(markers());
-    choice($('#seg-label'), [{ id: 'name', label: 'Note names' }, { id: 'finger', label: 'Fingers' }, { id: 'degree', label: 'Steps 1–7' }], S.labelMode, set('labelMode'));
-    $('#tapline').textContent = defaultTapline();
-    staff = renderStaff($('#staff'), key, ex);
-    choice($('#chips-range'), rangeOpts, range, set('range'));
+    fb.setActive(activeMidi);
+    choice($('#rail-label'), [{ id: 'name', label: 'Names' }, { id: 'finger', label: 'Fingers' }, { id: 'degree', label: 'Steps' }], S.labelMode, set('labelMode'));
+    choice($('#rail-range'), rangeOpts.map((o) => ({ id: o.id, label: o.label, title: o.title, disabled: !o.ok })), range, set('range'));
+    // Tapping a chord plays its arpeggio straight away, whatever was showing before.
+    choice($('#rail-chord'), chords.map((c) => ({ id: String(c.rootDegree), label: c.name, title: 'Arpeggio of ' + c.longName })),
+      S.pattern === 'arpeggio' ? String(S.chordDegree) : '', (id) => { S.chordDegree = Number(id); S.pattern = 'arpeggio'; Store.save(); render(); });
+    if (changed || !staves.length) {
+      hint(defaultHint());
+      drawStaves();
+      renderAbout();
+    }
     choice($('#chips-rhythm'), Object.keys(RHYTHMS).map((id) => ({ id, label: RHYTHMS[id].label })), S.rhythm, set('rhythm'));
     $('#rhythm-hint').textContent = ex.rhythm.hint;
+    $('#play-opts-cap').textContent = ex.rhythm.short;
     choice($('#chips-bowing'), ex.rhythm.bowings, bowing, set('bowing'));
-    choice($('#chips-drone'), [{ id: 'off', label: 'Off' }, { id: 'tonic', label: noteName(key.tonic) + ' (home note)' }, { id: 'fifth', label: noteName(key.tonic) + ' and its 5th' }], S.drone, (id) => { S.drone = id; render(); });
+    const home = noteName(key.tonic);
+    choice($('#chips-drone'), [{ id: 'off', label: 'Off' }, { id: 'tonic', label: home }, { id: 'fifth', label: home + ' + ' + noteName(key.degrees[4]) }], S.drone, (id) => { S.drone = id; render(); });
     $('#sw-loop').checked = S.loop;
     $('#sw-click').checked = S.clickOn;
-    renderFingers();
-    renderAbout();
-    beatDots($('#s-dots'), ex.rhythm.beats, -1);
+    if (!playing()) beatDots($('#s-dots'), ex.rhythm.beats, -1);
     applyDrone();
   }
 
+  function drawStaves() {
+    const mini = $('#staff-mini');
+    staves = [renderStaff($('#staff'), key, ex), renderStaff(mini, key, ex, { compact: true, scale: 0.78, minWidth: mini.clientWidth - 10 })];
+    staves.forEach((s) => s.setActive(activeIdx));
+  }
+
   function togglePlay() {
-    if (Transport.st.running && Transport.st.mode === 'exercise') { Transport.stop(); return; }
-    Transport.st.meter = { beats: ex.rhythm.beats, sub: 1, swing: false };
+    if (playing()) { Transport.stop(); return; }
+    Transport.st.meter = meterOf(ex);
     Transport.st.loop = S.loop;
     Transport.st.clickOn = S.clickOn;
     Transport.start('exercise', ex);
+  }
+  function setDrawer(open) {
+    $('#play-drawer').hidden = !open;
+    $('#play-opts').setAttribute('aria-expanded', String(open));
+  }
+  function setActive(midi, idx) {
+    activeMidi = midi; activeIdx = idx;
+    fb.setActive(midi);
+    staves.forEach((s) => s.setActive(idx));
   }
 
   function init() {
@@ -142,40 +180,41 @@ const ScalesUI = (() => {
       if (!n) return;
       const pos = positionsFor(n).find((p) => p.string === string) || positionsFor(n)[0];
       Sound.tone(midi, 0.9);
-      $('#tapline').textContent = n.name + ': ' + fingerText(pos) + '.';
+      hint(n.name + ': ' + fingerShort(pos), 3500);
       if (Transport.st.running) return;
       fb.setActive(midi);
-      clearTimeout(tapTimer);
-      tapTimer = setTimeout(() => { if (!Transport.st.running) fb.setActive(null); }, 900);
+      setTimeout(() => { if (!Transport.st.running) fb.setActive(null); }, 900);
     });
     const glyphSvg = (g) => '<svg viewBox="' + g.box[0] + ' ' + (-g.box[3]) + ' ' + (g.box[2] - g.box[0]) + ' ' + (g.box[3] - g.box[1]) + '" aria-hidden="true"><path d="' + g.d + '" transform="scale(1 -1)"/></svg>';
     $('#bowkey-down').innerHTML = glyphSvg(GLYPHS.downBow);
     $('#bowkey-up').innerHTML = glyphSvg(GLYPHS.upBow);
-    $('#key-btn').addEventListener('click', () => App.pickKey(S.keyId, (id) => { S.keyId = id; Store.save(); render(); EarUI.keyChanged(); }));
+    $('#top-key').addEventListener('click', () => App.pickKey(S.keyId, (id) => { S.keyId = id; Store.save(); render(); EarUI.keyChanged(); }));
     $('#play-btn').addEventListener('click', togglePlay);
+    $('#play-opts').addEventListener('click', () => setDrawer($('#play-drawer').hidden));
+    $('#play-drawer-close').addEventListener('click', () => setDrawer(false));
     $('#sw-loop').addEventListener('change', (e) => { S.loop = e.target.checked; Transport.st.loop = S.loop; Store.save(); });
     $('#sw-click').addEventListener('change', (e) => { S.clickOn = e.target.checked; if (Transport.st.mode === 'exercise') Transport.st.clickOn = S.clickOn; Store.save(); });
     holdRepeat($('#tempo-down'), () => Transport.setBpm(Transport.st.bpm - 2));
     holdRepeat($('#tempo-up'), () => Transport.setBpm(Transport.st.bpm + 2));
     Transport.on('tempo', (bpm) => { $('#tempo-val').textContent = bpm; });
-    Transport.on('note', (e) => { fb.setActive(e.midi); if (staff) staff.setActive(e.idx); });
+    Transport.on('note', (e) => setActive(e.midi, e.idx));
     Transport.on('beat', (e) => {
       if (Transport.st.mode !== 'exercise') return;
+      if (e.countIn) setActive(null, null);
       beatDots($('#s-dots'), Transport.st.meter.beats, e.beatInBar, e.countIn ? 'Ready ' + e.left : '');
       $('#play-text').textContent = e.countIn ? 'Ready ' + e.left : 'Stop';
     });
     Transport.on('state', (st) => {
-      const playing = st.running && st.mode === 'exercise';
-      $('#play-btn').classList.toggle('playing', playing);
-      $('#play-text').textContent = playing ? 'Stop' : 'Play';
-      if (!playing) {
-        fb.setActive(null);
-        if (staff) staff.setActive(null);
+      const on = st.running && st.mode === 'exercise';
+      $('#play-btn').classList.toggle('playing', on);
+      $('#play-text').textContent = on ? 'Stop' : 'Play';
+      if (!on) {
+        setActive(null, null);
         if (ex) beatDots($('#s-dots'), ex.rhythm.beats, -1);
       }
     });
     render();
   }
 
-  return { init, render, get key() { return key; } };
+  return { init, render, show: drawStaves, closeDrawer: () => setDrawer(false), get key() { return key; } };
 })();

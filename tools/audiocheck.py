@@ -16,6 +16,7 @@ window.__log = [];
   const orig = AC.prototype.createOscillator;
   AC.prototype.createOscillator = function () {
     const o = orig.call(this);
+    window.__ctx = this;
     const rec = { type: null, start: null, stop: null, freqs: [] };
     const f = o.frequency;
     const sv = f.setValueAtTime.bind(f);
@@ -118,7 +119,50 @@ with sync_playwright() as p:
         problems.append("jig subdivision misplaced")
     if abs(len(accents) * 2 - len(main)) > 1:
         problems.append("accent is not every second click in jig time")
-    state = page.evaluate("typeof AudioContext")
+    # Case 4: switch from the scale to the arpeggio while it is playing
+    page.goto(url)
+    page.click("#seg-pattern button[data-id=scale]")
+    page.click("#chips-rhythm button[data-id=reel]")
+    page.click("#chips-bowing button[data-id=single]")
+    bpm = int(page.inner_text("#tempo-val"))
+    spb = 60 / bpm
+    page.evaluate("window.__log.length = 0")
+    page.click("#play-btn")
+    page.wait_for_timeout(int((4 + 5.3) * spb * 1000))      # count-in, then a little into the second bar
+    t_req = page.evaluate("window.__ctx.currentTime")
+    page.click("#seg-pattern button[data-id=arpeggio]")
+    page.wait_for_timeout(250)
+    label_during = page.inner_text("#play-text")
+    page.wait_for_timeout(int(9 * spb * 1000))
+    label_after = page.inner_text("#play-text")
+    log = page.evaluate("window.__log")
+    page.click("#play-btn")
+    clicks = sorted(r["start"] for r in log if r["type"] == "triangle")
+    gaps = [b - a for a, b in zip(clicks, clicks[1:])]
+    # a stroke that was queued but cancelled by the switch has its stop moved to before its start: it never sounds
+    sounding = [r for r in log if r["type"] == "sawtooth" and r["stop"] > r["start"] + 0.02]
+    cancelled = [r for r in log if r["type"] == "sawtooth" and r["stop"] <= r["start"] + 0.02]
+    notes = sorted(((fv[1], fv[0]) for r in sounding for fv in r["freqs"]))
+    new = [n for n in notes if n[0] > t_req + 0.05]
+    print("  strokes cancelled by the switch:", len(cancelled))
+    t_swap = new[0][0]
+    k = min(range(len(clicks)), key=lambda i: abs(clicks[i] - t_swap))
+    lead_in = [c for c in clicks if t_req < c < t_swap - 1e-6]
+    want = [62, 66, 69, 74, 69, 66, 62]
+    print("live switch: bpm", bpm, "| button during/after:", label_during, "/", label_after,
+          "| click gaps %.4f..%.4f want %.4f" % (min(gaps), max(gaps), spb),
+          "| new pattern starts on click", k, "(bar line if divisible by 4), %.2f s after the tap," % (t_swap - t_req), len(lead_in), "lead-in clicks")
+    if not all(close(g, spb, 0.0005) for g in gaps):
+        problems.append("clicks were interrupted by the switch")
+    if not close(clicks[k], t_swap, 0.001) or k % 4 != 0:
+        problems.append("new pattern did not start on a bar line")
+    if len(lead_in) < 1:
+        problems.append("no lead-in click before the new pattern")
+    for i, m in enumerate(want):
+        if not close(new[i][1], midi_freq(m), 0.01) or not close(new[i][0], t_swap + i * spb / 2, 0.002):
+            problems.append("arpeggio note %d wrong after the switch: %.2f Hz at +%.3f" % (i, new[i][1], new[i][0] - t_swap))
+    if label_after != "Stop":
+        problems.append("playback stopped after the switch")
     browser.close()
 
 print("problems:", problems if problems else "none")

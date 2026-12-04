@@ -84,8 +84,9 @@ const g2 = T.buildSequence(G, 'scale', 'two');
 assert.strictEqual(g2[0].midi, 55);
 assert.strictEqual(Math.max(...g2.map((n) => n.midi)), 79);
 assert.strictEqual(g2.length, 29);
-assert.deepStrictEqual(T.rangeOptions(55).map((o) => o.id), ['oct1', 'oct2', 'two', 'full']);
-assert.deepStrictEqual(T.rangeOptions(62).map((o) => o.id), ['oct1', 'full']);
+assert.deepStrictEqual(T.rangeOptions(55).filter((o) => o.ok).map((o) => o.id), ['oct1', 'oct2', 'two', 'full']);
+assert.deepStrictEqual(T.rangeOptions(62).filter((o) => o.ok).map((o) => o.id), ['oct1', 'full']);
+assert.strictEqual(T.rangeOptions(62).length, 4);
 // every sequence in every key stays inside first position and moves by sensible steps
 T.ALL_KEYS.forEach((key) => {
   ['scale', 'arpeggio', 'thirds'].forEach((p) => ['oct1', 'oct2', 'two', 'full'].forEach((r) => {
@@ -102,15 +103,17 @@ T.ALL_KEYS.forEach((key) => {
 const ch = (key, d) => T.chordInfo(key, d);
 assert.strictEqual(D.mode.chordDegrees.map((d) => ch(D, d).name).join(' '), 'D G A Bm');
 const Ed = k('E', 0, 'dorian');
-assert.strictEqual(Ed.mode.chordDegrees.map((d) => ch(Ed, d).name).join(' '), 'Em D A');
+assert.strictEqual(Ed.mode.chordDegrees.map((d) => ch(Ed, d).name).join(' '), 'Em D A G');
 const Am = k('A', 0, 'mixolydian');
-assert.strictEqual(Am.mode.chordDegrees.map((d) => ch(Am, d).name).join(' '), 'A G D');
+assert.strictEqual(Am.mode.chordDegrees.map((d) => ch(Am, d).name).join(' '), 'A G D Em');
 const Bm = k('B', 0, 'minor');
-assert.strictEqual(Bm.mode.chordDegrees.map((d) => ch(Bm, d).name).join(' '), 'Bm A G');
+assert.strictEqual(Bm.mode.chordDegrees.map((d) => ch(Bm, d).name).join(' '), 'Bm A G D');
 assert.strictEqual(ch(D, 0).spelled, 'D F♯ A');
 
 // Finger pattern summary
 const fpG = T.fingerPattern(G);
+assert.strictEqual(fpG.short, '2nd finger high on G D, low on A E');
+assert.strictEqual(T.fingerPattern(k('A', 0, 'major')).short, '2nd finger high on every string');
 assert.ok(fpG.tips[0].includes('high on the G and D strings') && fpG.tips[0].includes('low on the A and E strings'), fpG.tips[0]);
 assert.ok(T.fingerPattern(D).tips.some((t) => t.includes('3rd finger high') && t.includes('C♯')), T.fingerPattern(D).tips.join(' | '));
 

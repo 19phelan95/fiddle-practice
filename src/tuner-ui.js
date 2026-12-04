@@ -19,7 +19,7 @@ const TunerUI = (() => {
     $$('#t-strings span').forEach((s) => s.classList.remove('on'));
     status(listening
       ? (S.tunerMode === 'strings' ? 'Listening. Bow one open string, long and steady.' : 'Listening. Play any note, long and steady.')
-      : 'Press Listen, then bow one string.');
+      : 'Press Listen and bow one string. Or tap G, D, A or E to hear that note.');
   }
 
   function show(f) {

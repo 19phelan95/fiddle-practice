@@ -32,6 +32,8 @@ python3 tools/icons.py        # re-render the icons from src/icon.svg
 node tests/theory.test.js     # scale spellings, key signatures, fingerings, bowing, pitch detection
 python3 tools/audiocheck.py   # click spacing, note pitches and swing timing on the audio clock
 python3 tools/smoke.py        # every control, every key/pattern/range, in headless Chromium
+python3 tools/layoutcheck.py  # same-size fingerboard box, no scrolling, even buttons, at several phone sizes
+python3 tools/updatecheck.py <older docs folder>   # an installed copy picks up a new version
 python3 tools/offlinecheck.py # installs the service worker, cuts the network, reopens
 ```
 

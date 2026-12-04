@@ -7,10 +7,11 @@ function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 
 /* A row of buttons where exactly one is chosen. */
 function choice(host, items, current, onPick) {
-  host.innerHTML = items.map((it) => '<button type="button" data-id="' + esc(it.id) + '" aria-pressed="' + (it.id === current) + '">' + esc(it.label) + '</button>').join('');
+  host.innerHTML = items.map((it) => '<button type="button" data-id="' + esc(it.id) + '" aria-pressed="' + (it.id === current) + '"'
+    + (it.title ? ' aria-label="' + esc(it.title) + '"' : '') + (it.disabled ? ' disabled' : '') + '>' + esc(it.label) + '</button>').join('');
   host.onclick = (e) => {
     const b = e.target.closest('button[data-id]');
-    if (!b) return;
+    if (!b || b.disabled) return;
     onPick(b.getAttribute('data-id'));
   };
 }
@@ -47,7 +48,7 @@ const Store = (() => {
       rhythm: 'slow', bowing: 'single', loop: true, clickOn: true, drone: 'off',
       bpm: 72, tuneType: 'reel', subOn: true,
       vol: { click: 0.8, notes: 0.8, drone: 0.5 }, a4: 440,
-      earLevel: 'five', earNames: true, tunerMode: 'strings', tab: 'scales',
+      earLevel: 'five', earLabel: 'name', tunerMode: 'strings', tab: 'scales',
     },
     routine: [
       { id: 'r1', text: 'Tune up' },

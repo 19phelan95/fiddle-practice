@@ -34,8 +34,9 @@ with sync_playwright() as p:
     page.reload()
     page.wait_for_timeout(500)
     title = page.title()
-    key = page.inner_text("#key-name")
+    key = page.inner_text("#top-key-name")
     dots = page.locator("#fb .mk").count()
+    page.click("#play-opts")          # phone width: the play-along options are in the drawer
     page.click("#chips-rhythm button[data-id=reel]")
     page.click(".tabs button[data-tab=log]")
     print("offline reload -> title:", title, "| key:", key, "| fingerboard dots:", dots, "| errors:", errors or "none")

@@ -29,6 +29,15 @@ PWA_HEAD = """<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/png" href="icon-192.png">"""
 
 SW_REGISTER = """if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    // A newer version has just been installed. Show it now, unless he is in the middle of something.
+    if (!hadController || reloaded || Transport.st.running || LogUI.running || TunerUI.listening) return;
+    reloaded = true;
+    Store.flush();
+    location.reload();
+  });
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 }"""
 

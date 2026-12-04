@@ -12,15 +12,15 @@ const MODES = {
     blurb: 'The bright, settled scale: do, re, mi. Most polkas, hornpipes and plenty of jigs and reels.',
   },
   mixolydian: {
-    id: 'mixolydian', name: 'mixolydian', steps: [0, 2, 4, 5, 7, 9, 10], parentDegree: 4, chordDegrees: [0, 6, 3],
+    id: 'mixolydian', name: 'mixolydian', steps: [0, 2, 4, 5, 7, 9, 10], parentDegree: 4, chordDegrees: [0, 6, 3, 4],
     blurb: 'A major scale with the 7th note lowered. It is the sound of the pipes.',
   },
   dorian: {
-    id: 'dorian', name: 'dorian', steps: [0, 2, 3, 5, 7, 9, 10], parentDegree: 1, chordDegrees: [0, 6, 3],
+    id: 'dorian', name: 'dorian', steps: [0, 2, 3, 5, 7, 9, 10], parentDegree: 1, chordDegrees: [0, 6, 3, 2],
     blurb: 'Sounds minor, but with a bright 6th note. Most “minor” Irish tunes are really dorian.',
   },
   minor: {
-    id: 'minor', name: 'minor', steps: [0, 2, 3, 5, 7, 8, 10], parentDegree: 5, chordDegrees: [0, 6, 5],
+    id: 'minor', name: 'minor', steps: [0, 2, 3, 5, 7, 8, 10], parentDegree: 5, chordDegrees: [0, 6, 5, 2],
     blurb: 'The natural minor scale. Darker than dorian because the 6th note is lower.',
   },
 };
@@ -132,15 +132,21 @@ function fingerText(pos) {
   return ord + ' finger' + (pos.qual ? ' (' + pos.qual + ')' : '') + ' on the ' + STRINGS[pos.string].name + ' string';
 }
 
+function fingerShort(pos) {
+  if (pos.offset === 0) return 'open ' + STRINGS[pos.string].name + ' string';
+  return ['', '1st', '2nd', '3rd', '4th'][pos.finger] + ' finger' + (pos.qual ? ' (' + pos.qual + ')' : '') + ', ' + STRINGS[pos.string].name + ' string';
+}
+
 /* Which range choices fit in first position for a pattern that starts on a given pitch. */
+/* Always the same four choices, so the buttons never move; "ok" says whether the choice fits in first position. */
 function rangeOptions(rootLow) {
-  const opts = [{ id: 'oct1', label: rootLow + 24 <= HIGH_MIDI ? 'Lower octave' : 'One octave' }];
-  if (rootLow + 24 <= HIGH_MIDI) {
-    opts.push({ id: 'oct2', label: 'Upper octave' });
-    opts.push({ id: 'two', label: 'Two octaves' });
-  }
-  opts.push({ id: 'full', label: 'Every note' });
-  return opts;
+  const two = rootLow + 24 <= HIGH_MIDI;
+  return [
+    { id: 'oct1', label: two ? 'Low' : 'One', title: two ? 'Lower octave' : 'One octave', ok: true },
+    { id: 'oct2', label: 'High', title: 'Upper octave', ok: two },
+    { id: 'two', label: 'Both', title: 'Two octaves', ok: two },
+    { id: 'full', label: 'All', title: 'Every note in first position', ok: true },
+  ];
 }
 function rangeBounds(rootLow, rangeId) {
   const fitsTwo = rootLow + 24 <= HIGH_MIDI;
@@ -226,7 +232,9 @@ function fingerPattern(key) {
     perString.forEach((ps) => ps.cells.forEach((c) => { if (c.finger === f && c.qual === q) hits.push(c.name + ' on the ' + ps.string + ' string'); }));
     if (hits.length) tips.push(ord[f] + ' finger ' + q + ' (' + how + ') for ' + list(hits) + '.');
   });
-  return { perString, tips };
+  const short = hi2.length && lo2.length ? '2nd finger high on ' + hi2.join(' ') + ', low on ' + lo2.join(' ')
+    : hi2.length ? '2nd finger high on every string' : '2nd finger low on every string';
+  return { perString, tips, short };
 }
 
 /* The keys offered, most useful first for someone learning Irish traditional music. */
@@ -258,6 +266,6 @@ const TUNES = {
 
 if (typeof module !== 'undefined') {
   module.exports = { LETTERS, MODES, STRINGS, LOW_MIDI, HIGH_MIDI, makeKey, signatureText, noteFromMidi, anyNoteFromMidi, allNotes,
-    lowestMidiOfDegree, positionsFor, fingerText, rangeOptions, rangeBounds, chordInfo, buildSequence, fingerPattern,
+    lowestMidiOfDegree, positionsFor, fingerText, fingerShort, rangeOptions, rangeBounds, chordInfo, buildSequence, fingerPattern,
     KEY_GROUPS, ALL_KEYS, SESSION_KEYS, keyById, TUNES, noteName };
 }
