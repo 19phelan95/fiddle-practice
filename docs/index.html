@@ -1960,31 +1960,44 @@ const TunerUI = (() => {
   }
 
   async function start() {
-    const c = Sound.ensure();
-    if (!c || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      fail('This browser cannot give the app a microphone.');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      fail('This browser cannot give the app a microphone. Open it from Safari or the Home Screen icon.');
       return;
     }
-    Sound.setSession('play-and-record');
+    // Ask for the microphone first, before any sound is set up. On iPhone the "playback" sound mode the app uses
+    // can stop the request from ever showing, so the mode goes back to automatic while the microphone is asked for.
+    Sound.setSession('auto');
+    status('Asking for the microphone…');
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     } catch (e) {
       Sound.setSession('playback');
       let framed = false;
       try { framed = window.self !== window.top; } catch (x) { framed = true; }
-      fail(framed
-        ? 'The tuner cannot use the microphone inside this preview. It works in the installed app.'
-        : 'The microphone is not allowed for this app yet. Allow it in Settings, then press Listen again.');
+      const name = (e && e.name) || 'Error';
+      if (framed) fail('The tuner cannot use the microphone inside this preview. It works in the installed app.');
+      else if (name === 'NotAllowedError') fail('The microphone was blocked. On the iPhone or iPad: Settings › Apps › Safari › Microphone › Ask, then press Listen again. (' + name + ')');
+      else if (name === 'NotFoundError') fail('No microphone was found on this device. (' + name + ')');
+      else fail('The microphone could not start: ' + name + '. Close the app fully and try again.');
       return;
     }
-    src = c.createMediaStreamSource(stream);
+    const c = Sound.ensure();
+    Sound.setSession('play-and-record');
+    try {
+      src = c.createMediaStreamSource(stream);
+    } catch (e) {
+      stream.getTracks().forEach((t) => t.stop());
+      stream = null;
+      fail('The microphone started but the app could not hear it: ' + ((e && e.name) || 'Error') + '.');
+      return;
+    }
     analyser = c.createAnalyser();
     analyser.fftSize = 4096;
     src.connect(analyser);
     buf = new Float32Array(analyser.fftSize);
     hist = []; lastHeard = 0; listening = true;
     timer = setInterval(sample, 70);
-    $('#t-listen').textContent = 'Stop listening';
+    $('#t-listen').textContent = 'Stop';
     idle();
     App.refreshWake();
   }
