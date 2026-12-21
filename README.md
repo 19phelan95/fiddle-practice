@@ -8,6 +8,9 @@ An offline practice tool for a learner of Irish traditional fiddle. One web page
 - **Tuner**: microphone tuner for the open strings or any note, plus reference tones.
 - **Ear**: hear the home note and a mystery note, tap it on the fingerboard.
 - **Practice**: timer, daily routine, streak, four-week history. Stored on the device only.
+- **Tunes**: a PulseGrid view of a tune: horizontal position is musical time (x = T + S × onset, exact fractions), with grid, counts, main pulse, note names and chords as toggles that never move a note. Tunes come in as ABC (pasted) or from a photo that Claude reads into ABC (needs the internet and an Anthropic API key entered on the device). Play-along names the fingering of each note. The loop button plays just the bars you tap.
+- **Listen to me** (Scales and Tunes): the app clicks but stays quiet, the microphone judges the middle of each note, and marks it in tune (within 20 cents), sharp or flat, with a summary of the notes that drift.
+- **Back-up**: Practice tab, saves tunes, log, routine and settings to a file (the Claude key is left out) and restores from one.
 
 ## Where it lives
 
@@ -30,6 +33,9 @@ To update it: change `src/`, run `python3 tools/build.py`, commit and push. The 
 python3 tools/build.py        # src/ -> docs/ (the site) and dist/preview (single file, no service worker)
 python3 tools/icons.py        # re-render the icons from src/icon.svg
 node tests/theory.test.js     # scale spellings, key signatures, fingerings, bowing, pitch detection
+node tests/pulsegrid.test.js  # ABC import, exact onsets, the spec's fixtures, layout invariance, repeats
+python3 tools/listencheck.py  # Listen to me with a simulated fiddler (F♯ flat, C♯ sharp), bar looping, back-up and restore
+python3 tools/tunescheck.py   # Tunes tab: toggles never move notes, play-along, paste, photo reading with a stand-in for Claude
 python3 tools/audiocheck.py   # click spacing, note pitches and swing timing on the audio clock
 python3 tools/smoke.py        # every control, every key/pattern/range, in headless Chromium
 python3 tools/layoutcheck.py  # same-size fingerboard box, no scrolling, even buttons, at several phone sizes

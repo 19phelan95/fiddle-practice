@@ -36,8 +36,10 @@ const Sound = (() => {
   function now() { return ctx ? ctx.currentTime : 0; }
   function freq(midi) { return a4 * Math.pow(2, (midi - 69) / 12); }
 
+  const clickLog = [];
   function click(time, kind) {
     if (!ctx) return;
+    clickLog.push(time); if (clickLog.length > 48) clickLog.shift();
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'triangle';
     o.frequency.value = kind === 'accent' ? 1760 : kind === 'beat' ? 1175 : 880;
@@ -128,5 +130,6 @@ const Sound = (() => {
     get a4() { return a4; },
     set a4(v) { a4 = v; },
     get droneOn() { return !!drone; },
+    clickTimes: () => clickLog,
   };
 })();

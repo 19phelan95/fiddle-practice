@@ -120,7 +120,51 @@ const LogUI = (() => {
     renderCal();
   }
 
+  let pendingRestore = null;
+  async function saveBackup() {
+    const text = Store.backup();
+    const name = 'Fiddle Practice backup ' + dayKey(new Date()) + '.json';
+    const file = (typeof File !== 'undefined') ? new File([text], name, { type: 'application/json' }) : null;
+    try {
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Fiddle Practice back-up' });
+        $('#bk-status').textContent = 'Back-up shared. Save it to Files or send it to yourself.';
+        return;
+      }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    $('#bk-status').textContent = 'Back-up saved as ' + name + '.';
+  }
+  function chooseRestore(file) {
+    if (!file) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const b = JSON.parse(rd.result);
+        if (!b || b.app !== 'fiddle-practice' || !b.data) throw new Error();
+        pendingRestore = rd.result;
+        const n = (b.data.tunes || []).length, d = Object.keys(b.data.days || {}).length;
+        $('#bk-status').textContent = 'Back-up from ' + (b.saved || '').slice(0, 10) + ': ' + n + ' tunes, ' + d + ' practice days. This replaces everything on this device.';
+        $('#bk-confirm').hidden = false;
+      } catch (e) { $('#bk-status').textContent = 'That file is not a Fiddle Practice back-up.'; }
+      $('#bk-file').value = '';
+    };
+    rd.readAsText(file);
+  }
+
   function init() {
+    $('#bk-save').addEventListener('click', saveBackup);
+    $('#bk-file').addEventListener('change', (e) => chooseRestore(e.target.files && e.target.files[0]));
+    $('#bk-no').addEventListener('click', () => { pendingRestore = null; $('#bk-confirm').hidden = true; $('#bk-status').textContent = ''; });
+    $('#bk-yes').addEventListener('click', () => {
+      try { Store.restore(pendingRestore); $('#bk-status').textContent = 'Restored. Reloading…'; setTimeout(() => location.reload(), 400); }
+      catch (e) { $('#bk-status').textContent = e.message; }
+      $('#bk-confirm').hidden = true;
+    });
     $('#log-start').addEventListener('click', () => setRunning(!running));
     $('#log-plus').addEventListener('click', () => nudge(300));
     $('#log-minus').addEventListener('click', () => nudge(-300));

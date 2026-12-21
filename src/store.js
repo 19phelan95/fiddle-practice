@@ -89,5 +89,24 @@ const Store = (() => {
   function reset() { data.days = {}; data.ear = { best: {} }; data.routine = defaults().routine; flush(); }
   window.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
-  return { get data() { return data; }, save, flush, today, reset, get ok() { return ok; } };
+  /* A back-up holds everything except the Claude key, which stays on this device only. */
+  function backup() {
+    flush();
+    const copy = JSON.parse(JSON.stringify(data));
+    if (copy.settings) delete copy.settings.claudeKey;
+    return JSON.stringify({ app: 'fiddle-practice', version: 1, saved: new Date().toISOString(), data: copy }, null, 1);
+  }
+  function restore(text) {
+    let b;
+    try { b = JSON.parse(text); } catch (e) { throw new Error('That file is not a Fiddle Practice back-up.'); }
+    if (!b || b.app !== 'fiddle-practice' || !b.data || typeof b.data !== 'object') throw new Error('That file is not a Fiddle Practice back-up.');
+    const key = data.settings && data.settings.claudeKey;
+    const next = Object.assign(defaults(), b.data);
+    next.settings = Object.assign(defaults().settings, b.data.settings || {});
+    if (key) next.settings.claudeKey = key;
+    data = next;
+    flush();
+    return b;
+  }
+  return { get data() { return data; }, save, flush, today, reset, backup, restore, get ok() { return ok; } };
 })();

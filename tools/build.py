@@ -14,8 +14,8 @@ SRC = ROOT / "src"
 DIST = ROOT / "dist"
 
 JS_ORDER = [
-    "glyphs.js", "theory.js", "audio.js", "transport.js", "fingerboard.js", "staff.js", "store.js", "pitch.js",
-    "scales-ui.js", "metronome-ui.js", "tuner-ui.js", "ear-ui.js", "log-ui.js", "app.js",
+    "glyphs.js", "rat.js", "theory.js", "audio.js", "transport.js", "fingerboard.js", "staff.js", "store.js", "pitch.js", "listen.js",
+    "scales-ui.js", "metronome-ui.js", "tuner-ui.js", "ear-ui.js", "log-ui.js", "abc.js", "pulsegrid.js", "reader.js", "tunes-ui.js", "app.js",
 ]
 
 PWA_HEAD = """<meta name="apple-mobile-web-app-capable" content="yes">

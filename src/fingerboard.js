@@ -104,7 +104,7 @@ function createFingerboard(svg, onTap) {
     },
     clearFlash() {
       Object.keys(sticky).forEach((midi) => { mark(midi, sticky[midi], false); delete sticky[midi]; });
-      svg.querySelectorAll('.mk.good,.mk.bad').forEach((el) => el.classList.remove('good', 'bad'));
+      svg.querySelectorAll('.mk.good,.mk.bad,.mk.sharp,.mk.flat').forEach((el) => el.classList.remove('good', 'bad', 'sharp', 'flat'));
     },
   };
 }

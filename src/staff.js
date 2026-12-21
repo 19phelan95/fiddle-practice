@@ -83,5 +83,11 @@ function renderStaff(host, key, ex, opt) {
       if (Math.abs(host.scrollLeft - target) > 40) host.scrollTo({ left: target, behavior: 'smooth' });
     }
   }
-  return { setActive, width };
+  function mark(idx, cls) {
+    const g = groups[idx];
+    if (!g) return;
+    g.classList.remove('good', 'sharp', 'flat', 'bad');
+    g.classList.add(cls);
+  }
+  return { setActive, mark, width };
 }

@@ -146,6 +146,7 @@ const ScalesUI = (() => {
     choice($('#chips-drone'), [{ id: 'off', label: 'Off' }, { id: 'tonic', label: home }, { id: 'fifth', label: home + ' + ' + noteName(key.degrees[4]) }], S.drone, (id) => { S.drone = id; render(); });
     $('#sw-loop').checked = S.loop;
     $('#sw-click').checked = S.clickOn;
+    $('#sw-listen').checked = !!S.listen;
     if (!playing()) beatDots($('#s-dots'), ex.rhythm.beats, -1);
     applyDrone();
   }
@@ -156,8 +157,22 @@ const ScalesUI = (() => {
     staves.forEach((s) => s.setActive(activeIdx));
   }
 
-  function togglePlay() {
+  async function togglePlay() {
     if (playing()) { Transport.stop(); return; }
+    if (S.listen) {
+      const r = await Listen.start();
+      if (!r.ok) { hint(r.msg, 8000); return; }
+      Listen.owner = 'scales';
+      fb.clearFlash();
+      Listen.onResult((res) => {
+        const cls = res.status === 'good' ? 'good' : res.status === 'sharp' ? 'sharp' : res.status === 'flat' ? 'flat' : 'bad';
+        fb.flash(res.midi, cls, 1600);
+        staves.forEach((s) => s.mark && s.mark(res.idx, cls));
+        hint(Listen.advice(res), 2500);
+      });
+      hint('Listening. Play along with the clicks.', 3000);
+    }
+    Transport.st.notesOn = !S.listen;
     Transport.st.meter = meterOf(ex);
     Transport.st.loop = S.loop;
     Transport.st.clickOn = S.clickOn;
@@ -192,12 +207,20 @@ const ScalesUI = (() => {
     $('#play-btn').addEventListener('click', togglePlay);
     $('#play-opts').addEventListener('click', () => setDrawer($('#play-drawer').hidden));
     $('#play-drawer-close').addEventListener('click', () => setDrawer(false));
+    $('#sw-listen').addEventListener('change', (e) => { S.listen = e.target.checked; Store.save(); if (playing()) { Transport.stop(); } });
     $('#sw-loop').addEventListener('change', (e) => { S.loop = e.target.checked; Transport.st.loop = S.loop; Store.save(); });
     $('#sw-click').addEventListener('change', (e) => { S.clickOn = e.target.checked; if (Transport.st.mode === 'exercise') Transport.st.clickOn = S.clickOn; Store.save(); });
     holdRepeat($('#tempo-down'), () => Transport.setBpm(Transport.st.bpm - 2));
     holdRepeat($('#tempo-up'), () => Transport.setBpm(Transport.st.bpm + 2));
     Transport.on('tempo', (bpm) => { $('#tempo-val').textContent = bpm; });
-    Transport.on('note', (e) => setActive(e.midi, e.idx));
+    Transport.on('note', (e) => {
+      if (Transport.st.mode !== 'exercise') return;
+      setActive(e.midi, e.idx);
+      if (Listen.active && ex.notes[e.idx]) {
+        const n = ex.notes[e.idx];
+        Listen.expect({ idx: e.idx, midi: e.midi, name: n.note.name, t0: e.time, t1: e.time + n.dur * 60 / Transport.st.bpm });
+      }
+    });
     Transport.on('beat', (e) => {
       if (Transport.st.mode !== 'exercise') return;
       if (e.countIn) setActive(null, null);
@@ -209,6 +232,7 @@ const ScalesUI = (() => {
       $('#play-btn').classList.toggle('playing', on);
       $('#play-text').textContent = on ? 'Stop' : 'Play';
       if (!on) {
+        if (Listen.active && Listen.owner === 'scales') { Listen.stop(); const s = Listen.summary(); if (s) hint(s, 20000); }
         setActive(null, null);
         if (ex) beatDots($('#s-dots'), ex.rhythm.beats, -1);
       }

@@ -13,6 +13,10 @@
 <div id="app">
   <header class="top">
     <h1>Fiddle Practice</h1>
+    <button type="button" id="top-tune" class="topkey" aria-haspopup="dialog" aria-label="Choose a tune">
+      <span class="tk-name" id="top-tune-name">Tunes</span><span class="tk-sig" id="top-tune-sig"></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
     <button type="button" id="top-key" class="topkey" aria-haspopup="dialog" aria-label="Change key">
       <span class="tk-name" id="top-key-name">D major</span><span class="tk-sig" id="top-key-sig"></span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
@@ -65,6 +69,7 @@
               <div class="grid c2">
                 <label class="switch" for="sw-loop"><input type="checkbox" id="sw-loop"><span>Repeat</span></label>
                 <label class="switch" for="sw-click"><input type="checkbox" id="sw-click"><span>Click</span></label>
+                <label class="switch" for="sw-listen"><input type="checkbox" id="sw-listen"><span>Listen to me</span></label>
               </div>
             </div>
           </div>
@@ -182,6 +187,31 @@
       </div>
     </section>
 
+    <!-- Tunes: sheet music on a time grid -->
+    <section id="view-tunes" class="view" aria-label="Tunes" hidden>
+      <div class="pg-tools">
+        <div class="seg" id="pg-grid" role="group" aria-label="Grid"></div>
+        <button type="button" id="pg-loopbtn" class="icon-btn" aria-pressed="false" aria-label="Loop some bars">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 0 1 3-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 0 1-3 3H4"/></svg>
+        </button>
+        <button type="button" id="pg-view" class="icon-btn" aria-haspopup="dialog" aria-label="What the score shows">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+      <div class="pg-info"><p class="strip-hint" id="pg-now" aria-live="polite"></p><button type="button" id="pg-check" class="pg-checkbtn" hidden></button></div>
+      <div class="pg-score" id="pg-score"></div>
+      <div class="bar bar-scales" id="pg-bar">
+        <button type="button" id="pg-play" class="primary playbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-play" d="M8 5v14l11-7z"/><rect class="ic-stop" x="6" y="6" width="12" height="12" rx="2"/></svg><span id="pg-play-text">Play</span></button>
+        <button type="button" id="pg-tempo-down" class="step" aria-label="Slower">&minus;</button>
+        <div class="tempo-read"><b id="pg-tempo-val">72</b><small>a minute</small></div>
+        <button type="button" id="pg-tempo-up" class="step" aria-label="Faster">+</button>
+        <button type="button" id="pg-add" class="optbtn" aria-haspopup="dialog" aria-label="Add a tune from a photo or ABC">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Add</span>
+        </button>
+        <div class="beatdots" id="pg-dots" aria-hidden="true"></div>
+      </div>
+    </section>
+
     <!-- Practice log -->
     <section id="view-log" class="view" aria-label="Practice log" hidden>
       <div class="narrow wide">
@@ -205,6 +235,16 @@
           <textarea id="log-note" rows="2" placeholder="Which tunes? What went well? What to pick up tomorrow?" aria-label="Notes for today"></textarea>
         </div>
         <div class="card">
+          <h2>Back-up</h2>
+          <p class="hint" id="bk-text">Your tunes, practice log, routine and settings live only on this device. Save a copy now and then, so a new phone or a reset doesn't lose them.</p>
+          <div class="grid c2">
+            <button type="button" id="bk-save" class="ghost">Save a back-up</button>
+            <label class="ghost filebtn" for="bk-file">Restore<input type="file" id="bk-file" accept=".json,application/json"></label>
+          </div>
+          <p class="hint" id="bk-status" aria-live="polite"></p>
+          <div class="grid c2" id="bk-confirm" hidden><button type="button" id="bk-yes" class="primary">Replace everything</button><button type="button" id="bk-no" class="ghost">Keep what's here</button></div>
+        </div>
+        <div class="card">
           <h2>Last four weeks</h2>
           <div class="cal-head" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
           <div class="cal" id="log-cal"></div>
@@ -224,6 +264,7 @@
     <button type="button" data-tab="metronome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 18H5z"/><path d="M12 16l5-10"/></svg><span>Metronome</span></button>
     <button type="button" data-tab="tuner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17a8.5 8.5 0 0 1 17 0"/><path d="M12 17l4.5-7"/><circle class="solid" cx="12" cy="17" r="1.6"/></svg><span>Tuner</span></button>
     <button type="button" data-tab="ear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10a5 5 0 1 1 10 0c0 3-3 3.6-3 6.2a3 3 0 0 1-5.6 1.5"/><path d="M10 10.5a2 2 0 1 1 4 0"/></svg><span>Ear</span></button>
+    <button type="button" data-tab="tunes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 13h8M8 16h5"/></svg><span>Tunes</span></button>
     <button type="button" data-tab="log"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><span>Practice</span></button>
   </nav>
 </div>
@@ -241,6 +282,67 @@
   <div class="sheet-panel">
     <div class="sheet-head"><h2 id="sheet-about-title">About this key</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="sheet-body" id="about-sheet-body"><div id="about-stave-slot"></div></div>
+  </div>
+</div>
+
+<!-- Tune library -->
+<div class="sheet" id="sheet-tunes" role="dialog" aria-modal="true" aria-labelledby="sheet-tunes-title" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head"><h2 id="sheet-tunes-title">Your tunes</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-body">
+      <ul class="tunelist" id="tune-list"></ul>
+      <button type="button" id="tunes-add" class="primary">Add a tune</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add or edit a tune -->
+<div class="sheet" id="sheet-import" role="dialog" aria-modal="true" aria-labelledby="sheet-import-title" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head"><h2 id="sheet-import-title">Add a tune</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-body">
+      <div class="imp-photo" id="imp-photo-box">
+        <h3>From a photo of the sheet music</h3>
+        <p class="hint">Claude reads the photo and writes the tune out. Needs the internet. Check the result against the page before relying on it.</p>
+        <label class="primary filebtn" for="imp-file">Take or choose a photo<input type="file" id="imp-file" accept="image/*" multiple></label>
+        <p class="imp-status" id="imp-status" aria-live="polite"></p>
+      </div>
+      <div class="imp-abc">
+        <h3 id="imp-abc-title">Or paste the tune as ABC</h3>
+        <p class="hint" id="imp-abc-hint">Most traditional tunes are on thesession.org as ABC. Copy one setting and paste it here.</p>
+        <textarea id="imp-abc" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="ABC notation"></textarea>
+        <ul class="imp-warn" id="imp-warn"></ul>
+        <div class="grid c2"><button type="button" id="imp-check" class="ghost">Check it</button><button type="button" id="imp-save" class="primary">Save tune</button></div>
+      </div>
+      <details class="imp-key" id="imp-key-box">
+        <summary>Claude photo reading settings</summary>
+        <p class="hint">An Anthropic API key from console.anthropic.com. It is kept only on this device and sent only to Anthropic with the photos. Each photo costs a little on that account.</p>
+        <input type="password" id="imp-key" placeholder="sk-ant-…" autocomplete="off" aria-label="Anthropic API key">
+        <div class="seg" id="imp-model" role="group" aria-label="Which Claude model reads the photos"></div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<!-- What the score shows -->
+<div class="sheet" id="sheet-pgview" role="dialog" aria-modal="true" aria-labelledby="sheet-pgview-title" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head"><h2 id="sheet-pgview-title">On the score</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-body">
+      <div class="grid c2 pg-switches">
+        <label class="switch" for="pg-names"><input type="checkbox" id="pg-names"><span>Note names</span></label>
+        <label class="switch" for="pg-counts"><input type="checkbox" id="pg-counts"><span>Counts</span></label>
+        <label class="switch" for="pg-pulse"><input type="checkbox" id="pg-pulse"><span>Main pulse</span></label>
+        <label class="switch" for="pg-chords"><input type="checkbox" id="pg-chords"><span>Chords</span></label>
+        <label class="switch" for="pg-shading"><input type="checkbox" id="pg-shading"><span>Beat shading</span></label>
+        <label class="switch" for="pg-loop"><input type="checkbox" id="pg-loop"><span>Repeat tune</span></label>
+        <label class="switch" for="pg-listen"><input type="checkbox" id="pg-listen"><span>Listen to me</span></label>
+      </div>
+      <div class="field"><span class="field-label">Jig counting</span><div class="seg" id="pg-countstyle" role="group" aria-label="Jig counting"></div></div>
+      <p class="hint">These change what is shown, never where a note sits: each note's position is its time in the bar.</p>
+      <p class="hint">Listen to me: the app clicks but stays quiet, and the microphone marks each note you play green (in tune), orange (sharp) or blue (flat).</p>
+      <button type="button" id="pg-edit" class="ghost">Edit this tune's ABC</button>
+    </div>
   </div>
 </div>
 

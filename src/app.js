@@ -3,11 +3,12 @@
 
 const App = (() => {
   const S = Store.data.settings;
-  const TABS = ['scales', 'metronome', 'tuner', 'ear', 'log'];
+  const TABS = ['scales', 'metronome', 'tuner', 'ear', 'tunes', 'log'];
   const hooks = {
     tuner: { hide: () => TunerUI.hide() },
     ear: { show: () => EarUI.show(), hide: () => EarUI.hide() },
     scales: { show: () => ScalesUI.show() },
+    tunes: { show: () => TunesUI.show() },
     log: { show: () => LogUI.show() },
     metronome: { show: () => MetronomeUI.render() },
   };
@@ -26,12 +27,12 @@ const App = (() => {
   let resizeTimer = null;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { if (current === 'scales') ScalesUI.show(); if (current === 'ear') EarUI.show(); }, 200);
+    resizeTimer = setTimeout(() => { if (current === 'scales') ScalesUI.show(); if (current === 'ear') EarUI.show(); if (current === 'tunes') TunesUI.redraw(); }, 200);
   });
 
   function topPill() {
     const st = Transport.st;
-    const owner = st.mode === 'metronome' ? 'metronome' : 'scales';
+    const owner = st.mode === 'metronome' ? 'metronome' : st.mode === 'tune' ? 'tunes' : 'scales';
     const show = st.running && current !== owner;
     $('#top-stop').hidden = !show;
     if (show) $('#top-stop-text').textContent = st.mode === 'metronome' ? 'Stop · ' + st.bpm : 'Stop';
@@ -125,6 +126,7 @@ const App = (() => {
     TunerUI.init();
     EarUI.init();
     LogUI.init();
+    TunesUI.init();
     initSettings();
     Transport.setBpm(Transport.st.bpm);
 
@@ -144,7 +146,7 @@ const App = (() => {
     show(TABS.includes(fromHash) ? fromHash : 'scales');
   }
 
-  return { init, show, pickKey, refreshWake };
+  return { init, show, pickKey, refreshWake, openSheet, closeSheets };
 })();
 
 App.init();

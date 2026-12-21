@@ -82,7 +82,7 @@ const Transport = (() => {
 
   function scheduleBeat(b, t) {
     const spb = 60 / st.bpm;
-    if (st.mode === 'exercise') {
+    if (st.mode === 'exercise' || st.mode === 'tune') {
       if (pending) {
         // A change was asked for mid-play: click out the rest of this bar, then start the new pattern on the bar line.
         const beats = st.meter.beats;
@@ -121,7 +121,7 @@ const Transport = (() => {
           ns.push({ midi: n.midi, time, dur: n.dur * spb });
           queue.push({ time, type: 'note', idx: n.idx, midi: n.midi });
         }
-        Sound.stroke(ns);
+        if (st.notesOn !== false) Sound.stroke(ns);
       });
       return true;
     }
@@ -179,7 +179,7 @@ const Transport = (() => {
     st.running = true; st.mode = mode; ex = exercise || null;
     beatNo = 0; ended = false;
     barOrigin = 0; pending = null;
-    exStart = mode === 'exercise' ? st.meter.beats : 0;   // one bar of count-in
+    exStart = mode === 'exercise' || mode === 'tune' ? st.meter.beats : 0;   // one bar of count-in
     nextBeatTime = c.currentTime + 0.15;
     timer = setInterval(tick, 25);
     tick();
@@ -194,7 +194,7 @@ const Transport = (() => {
   }
   /* Change what is being played without stopping. Returns false if nothing is playing. */
   function swap(exercise, meter) {
-    if (!st.running || st.mode !== 'exercise') return false;
+    if (!st.running || (st.mode !== 'exercise' && st.mode !== 'tune')) return false;
     pending = { exercise, meter, earliest: beatNo + 1 };
     ended = false;
     queue = queue.filter((e) => e.type !== 'note' && e.type !== 'end');
