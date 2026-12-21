@@ -99,7 +99,7 @@ with sync_playwright() as p:
 
     # Case 3: plain metronome in jig time with in-between clicks
     page.goto(url)
-    page.click(".tabs button[data-tab=metronome]")
+    page.click("#tempo-read")
     page.click("#m-types button[data-id=jig]")
     page.evaluate("window.__log.length = 0")
     page.click("#m-start")

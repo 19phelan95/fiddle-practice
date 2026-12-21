@@ -16,7 +16,7 @@
 <style>
 :root{
   /* Layout: every tab is one fixed screen: content fills the space, a bar of controls sits at the bottom. Buttons live in equal-width grids so nothing changes size with its label. */
-  --paper:#eef1ea; --card:#ffffff; --seg-on:#ffffff; --ink:#17211c; --muted:#56635c; --line:#d3dad1;
+  --paper:#eef1ea; --card:#ffffff; --chip:#e1e7de; --seg-on:#ffffff; --ink:#17211c; --muted:#56635c; --line:#d3dad1;
   --accent:#1c6b50; --accent-ink:#ffffff; --accent-soft:rgba(28,107,80,.12);
   --hot:#f2b632; --hot-deep:#c96a04; --good:#1f8a4c; --bad:#c0392b;
   --wood:#bd7b33; --ebony:#1b1715; --ivory:#f6f1e4; --fb-tonic:#46c796;
@@ -28,7 +28,7 @@
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --paper:#0e1512; --card:#18211c; --seg-on:#3b4f44; --ink:#e9eee8; --muted:#9fada4; --line:#2c3930;
+    --paper:#0e1512; --card:#18211c; --chip:#223029; --seg-on:#3b4f44; --ink:#e9eee8; --muted:#9fada4; --line:#2c3930;
     --accent:#49b88d; --accent-ink:#06130d; --accent-soft:rgba(73,184,141,.16);
     --hot:#f2b632; --hot-deep:#f2b632; --good:#4cc47f; --bad:#ef7468;
     --wood:#a66a2a; --ebony:#0b0908; --ivory:#f6f1e4; --fb-tonic:#46c796;
@@ -37,7 +37,7 @@
   }
 }
 :root[data-theme="dark"]{
-  --paper:#0e1512; --card:#18211c; --seg-on:#3b4f44; --ink:#e9eee8; --muted:#9fada4; --line:#2c3930;
+  --paper:#0e1512; --card:#18211c; --chip:#223029; --seg-on:#3b4f44; --ink:#e9eee8; --muted:#9fada4; --line:#2c3930;
   --accent:#49b88d; --accent-ink:#06130d; --accent-soft:rgba(73,184,141,.16);
   --hot:#f2b632; --hot-deep:#f2b632; --good:#4cc47f; --bad:#ef7468;
   --wood:#a66a2a; --ebony:#0b0908; --ivory:#f6f1e4; --fb-tonic:#46c796;
@@ -63,14 +63,13 @@ ul{padding:0;list-style:none}
 .top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) var(--gr) 6px var(--gl)}
 .top h1{font:600 20px/1.2 var(--display);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;min-height:46px;display:flex;align-items:center;margin-right:auto}
 .top-right{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}
-.topkey{display:flex;align-items:baseline;gap:8px;flex:1 1 auto;min-width:0;height:46px;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:4px 10px 5px 14px;text-align:left}
+.topkey{display:flex;align-items:baseline;gap:8px;flex:1 1 auto;min-width:0;height:46px;border:0;background:var(--chip);border-radius:14px;padding:4px 10px 5px 14px;text-align:left}
 .tk-name{font:600 24px/1.5 var(--display);white-space:nowrap}
 .tk-sig{color:var(--muted);font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .topkey svg{width:18px;height:18px;align-self:center;margin-left:auto;fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 body:not([data-tab="scales"]):not([data-tab="ear"]) #top-key{display:none}
 body:not([data-tab="tunes"]) #top-tune{display:none}
-body:not([data-tab="scales"]) #btn-about{display:none}
-.icon-btn{width:46px;height:46px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none;padding:0}
+.icon-btn{width:46px;height:46px;border-radius:14px;border:0;background:var(--chip);display:grid;place-items:center;flex:none;padding:0}
 .icon-btn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pill{white-space:nowrap;height:46px;border-radius:23px;border:0;background:var(--hot);color:#231a00;font-weight:700;padding:0 14px;display:inline-flex;align-items:center;gap:8px}
 .pulse{width:10px;height:10px;border-radius:50%;background:#231a00;animation:pulse 1s infinite}
@@ -88,7 +87,7 @@ body:not([data-tab="scales"]) #btn-about{display:none}
 .bar{position:sticky;bottom:0;z-index:5;flex:none;display:grid;gap:8px;align-items:center;height:68px;
   margin:auto calc(-1 * var(--gr)) 0 calc(-1 * var(--gl));padding:0 var(--gr) 0 var(--gl);background:var(--paper);border-top:1px solid var(--line)}
 .bar>button:not(.step),.bar .refs button{height:52px;min-width:0;padding:0 6px;border-radius:14px;font-weight:650;font-size:16px;white-space:nowrap;overflow:hidden}
-.bar-scales{grid-template-columns:minmax(0,1fr) 48px 54px 48px 64px}
+.bar-main{grid-template-columns:minmax(0,1fr) 48px 56px 48px 64px}
 .bar-2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .bar-4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .bar-tuner{grid-template-columns:minmax(0,1.7fr) repeat(4,minmax(0,1fr))}
@@ -97,20 +96,21 @@ body:not([data-tab="scales"]) #btn-about{display:none}
 .bar-tuner .refs button.sounding{background:var(--hot);border-color:var(--hot);color:#231a00}
 .bar-log{grid-template-columns:minmax(0,1fr) 82px 82px}
 .primary{background:var(--accent);color:var(--accent-ink);border:0}
-.ghost{background:var(--card);border:1.5px solid var(--line);color:var(--ink)}
+.ghost{background:var(--chip);border:0;color:var(--ink)}
 .primary,.ghost{min-height:48px;border-radius:14px;padding:0 14px;font-weight:650;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .primary:active,.ghost:active,.grid>button:active,.rail button:active,.step:active{transform:translateY(1px)}
 .link{background:none;border:0;color:var(--accent);font-weight:650;padding:0 2px;min-height:32px;text-decoration:underline;text-underline-offset:3px}
-.step{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-size:26px;line-height:1;font-weight:500;display:grid;place-items:center;flex:none;padding:0 0 3px}
+.step{width:48px;height:48px;border-radius:50%;border:0;background:var(--chip);font-size:26px;line-height:1;font-weight:500;display:grid;place-items:center;flex:none;padding:0 0 3px}
 .step.big{width:60px;height:60px;font-size:32px}
 .playbtn svg{width:22px;height:22px;fill:currentColor;flex:none}
 .playbtn .ic-stop{display:none}
 .playbtn.playing .ic-play{display:none}
 .playbtn.playing .ic-stop{display:block}
-.tempo-read{display:flex;flex-direction:column;align-items:center;line-height:1.05}
+.tempo-read{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;background:none;border:0;padding:0;height:52px;border-radius:12px;min-width:0}
+.tempo-read:active{background:var(--chip)}
 .tempo-read b{font:600 26px var(--display);font-variant-numeric:tabular-nums}
-.tempo-read small{font-size:11px;color:var(--muted);white-space:nowrap}
-.optbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1.5px solid var(--line);background:var(--card);font-size:11.5px!important}
+.tempo-read small{font-size:12px;color:var(--muted);white-space:nowrap}
+.optbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;background:var(--chip);font-size:12.5px!important}
 .optbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;flex:none}
 .optbtn[aria-expanded="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .beatdots{display:none;gap:6px;justify-self:end}
@@ -129,7 +129,7 @@ body:not([data-tab="scales"]) #btn-about{display:none}
 .grid.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .grid.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .grid.rows2{grid-template-rows:repeat(2,44px)}
-.grid>button{height:44px;min-width:0;padding:0 4px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid>button{height:44px;min-width:0;padding:0 4px;border-radius:12px;border:0;background:var(--chip);font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grid>button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .switch{display:flex;align-items:center;gap:10px;height:44px;font-weight:550;font-size:16px;min-width:0}
 .switch span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -146,7 +146,7 @@ textarea{resize:vertical;min-height:64px}
 .hint{color:var(--muted);font-size:15px}
 .lines2{height:2.8em;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .fine{color:var(--muted);font-size:13.5px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card{background:var(--card);border:0;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .card h2,.drawer-head h2{font:700 15px/1.2 var(--body);color:var(--muted);letter-spacing:.02em}
 .card-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 
@@ -155,7 +155,7 @@ textarea{resize:vertical;min-height:64px}
 .col-board{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
 .col-side{display:none}
 .board-row{flex:1 1 0;min-height:240px;display:flex;gap:8px}
-.board-wrap{flex:1;min-width:0;position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.board-wrap{flex:1;min-width:0;position:relative;background:var(--card);border-radius:14px;overflow:hidden}
 .fb{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .fb-peg{fill:var(--wood)}
 .fb-board{fill:var(--ebony)}
@@ -186,27 +186,29 @@ textarea{resize:vertical;min-height:64px}
   grid-template-rows:13px repeat(3,minmax(0,1fr)) 13px repeat(2,minmax(0,1fr)) 13px repeat(2,minmax(0,1fr))}
 .rail.ear{grid-template-rows:13px repeat(3,minmax(0,1fr)) 13px repeat(3,minmax(0,1fr)) 13px minmax(0,1fr)}
 .rail .vgrid{display:contents}
-.rail-cap{grid-column:1 / -1;font-size:11.5px;font-weight:700;color:var(--muted);line-height:13px;white-space:nowrap;overflow:hidden}
+.rail-cap{grid-column:1 / -1;font-size:12.5px;font-weight:700;color:var(--muted);line-height:13px;white-space:nowrap;overflow:hidden}
 .rail button,.rail .tile{grid-column:span 2;min-width:0;min-height:0;border-radius:11px;border:1.5px solid var(--line);background:var(--card);font-weight:650;font-size:14.5px;line-height:1.1;padding:0 2px;white-space:nowrap;overflow:hidden}
 .rail .two button{grid-column:span 1}
 .rail button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .rail .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:none;border-style:dashed}
 .tile small{font-size:11px;color:var(--muted);font-weight:600}
 .tile b{font-size:15px;font-variant-numeric:tabular-nums}
-.strip{flex:none;height:22px;display:flex;flex-direction:column;gap:3px;overflow:hidden}
-.strip-hint{flex:none;height:19px;font-size:14.5px;line-height:19px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip{flex:none;height:36px;display:flex;flex-direction:column;gap:4px;overflow:hidden}
+.strip-line{flex:none;height:36px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.strip-line .strip-hint{text-align:left}
+.strip-hint{flex:none;height:20px;font-size:15px;line-height:20px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .strip .mini{display:none}
 .ear-msg{color:var(--ink);font-weight:550}
 .ear-msg.good{color:var(--good)}
 .ear-msg.bad{color:var(--bad)}
-@container main (min-height:620px){
-  .strip{height:130px}
+@container main (min-height:590px){
+  .strip{height:140px}
   .strip .mini{display:block}
 }
 
 /* Stave */
 .staff-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border-radius:10px;background:var(--paper);padding:2px 4px}
-.staff-scroll.mini{height:108px;padding:0 4px;background:var(--card);border:1px solid var(--line);border-radius:12px;scrollbar-width:none}
+.staff-scroll.mini{height:100px;padding:0 4px;background:var(--card);border-radius:12px;scrollbar-width:none}
 .staff-scroll.mini::-webkit-scrollbar{display:none}
 .staff-svg{display:block;color:var(--ink)}
 .st-ink,.st-note ellipse{fill:currentColor}
@@ -336,6 +338,7 @@ textarea{resize:vertical;min-height:64px}
 /* Phones: the title makes way for the key on the fingerboard tabs */
 @media (max-width:759px){
   body[data-tab="scales"] .top h1,body[data-tab="ear"] .top h1,body[data-tab="tunes"] .top h1{display:none}
+  .col-side{display:none!important}
   #view-log{padding-top:2px}
 }
 @media (max-width:379px){#chips-rhythm button{font-size:13px}}
@@ -354,10 +357,11 @@ textarea{resize:vertical;min-height:64px}
   .topkey{flex:0 1 auto;margin-right:auto}
   .topkey svg{margin-left:6px}
   .top h1{margin-right:8px}
-  #btn-about,.optbtn:not(#pg-add),.drawer{display:none}
-  #pg-bar{grid-template-columns:170px 48px 60px 48px 64px minmax(0,1fr)}
+  #play-opts,.drawer{display:none}
+  .bar-main{grid-template-columns:170px 48px 64px 48px minmax(0,1fr)}
+  #pg-bar{grid-template-columns:170px 48px 64px 48px 64px minmax(0,1fr)}
   .beatdots{display:flex}
-  .bar-scales{grid-template-columns:170px 48px 60px 48px minmax(0,1fr)}
+  .bar-main{grid-template-columns:170px 48px 64px 48px 64px minmax(0,1fr)}
   .bar-2{grid-template-columns:repeat(2,220px)}
   .bar-4{grid-template-columns:repeat(4,170px)}
   .bar-tuner{grid-template-columns:220px repeat(4,80px)}
@@ -442,27 +446,82 @@ textarea{resize:vertical;min-height:64px}
 .pg-res{font:800 11px var(--body);text-anchor:middle}
 .pg-res.sharp{fill:#e07a10}.pg-res.flat{fill:#2f77d0}.pg-res.bad{fill:#c0392b}
 
+/* ---- 2026-12 calmer layout ---- */
+.row2{flex:none;height:42px;display:flex;align-items:center;gap:6px;min-width:0}
+.row2>button{flex:1 1 0;min-width:0;height:40px;border-radius:12px;border:0;background:var(--chip);font-weight:650;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.row2>button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.row2>button:disabled{display:none}
+.row2 .row2-cap{flex:none;font-size:13px;font-weight:700;color:var(--muted);padding-right:2px}
+.row2.scoreline{justify-content:space-between;color:var(--muted);font-size:14px;padding:0 4px}
+.row2.scoreline b{color:var(--ink);font-size:16px;margin-left:4px;font-variant-numeric:tabular-nums}
+.board-row{min-height:220px}
+.mini-toggle{height:34px;border-radius:17px;border:0;background:var(--chip);font-weight:700;font-size:14px;padding:0 14px;white-space:nowrap;color:var(--ink)}
+.mini-toggle[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.mini-toggle.picking{background:var(--hot);color:#231a00}
+.pg-info{grid-template-columns:minmax(0,1fr) auto auto}
+.pg-score{border:0}
+.switch-list{display:flex;flex-direction:column}
+.switch-list .switch{border-bottom:1px solid var(--line);height:50px}
+.switch-list .switch:last-child{border-bottom:0}
+.menu-list{display:flex;flex-direction:column;background:var(--chip);border-radius:14px;overflow:hidden}
+.menu-row{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:0;background:none;padding:11px 14px;min-height:56px;border-bottom:1px solid var(--line)}
+.menu-row:last-child{border-bottom:0}
+.menu-row b{font-weight:650;font-size:17px}
+.menu-row small{color:var(--muted);font-size:14px}
+.menu-row[hidden]{display:none!important}
+.menu-sec{display:flex;flex-direction:column;gap:8px}
+.metro{align-items:stretch;gap:14px}
+.metro .bpm b{font-size:80px}
+.t-face{background:var(--card);border:0}
+.today-top{align-items:center}
+.today-btns{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:8px}
+.cal button{height:44px}
+#view-log .narrow{padding-bottom:16px}
+#log-note{min-height:52px}
+.ear-q,.ear-opts{display:none}
+@media (max-width:374px){
+  .bar-main{grid-template-columns:minmax(76px,1fr) 40px 50px 40px 52px;gap:6px}
+  .bar-main .step{width:40px}
+  .tempo-read small{font-size:10.5px}
+}
+#view-tunes .pg-score{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#view-tunes.fit{min-height:0;box-sizing:border-box}
+@media (min-width:760px){#view-tunes.fit{height:100%}}
+
+/* 2026-12 polish */
+#top-tune-sig{display:none}
+.today .week{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.today .week .cal button{height:32px;font-size:13px}
+.today .week .cal-head{font-size:11px;margin-bottom:3px}
+.today .week .hint{margin:6px 0 0;min-height:0}
+.today .week .hint:empty{display:none}
+.routine label{min-height:40px;padding:3px 0}
+#log-note{margin-top:8px;min-height:44px;resize:vertical}
+#log-note:focus{min-height:88px}
+/* Tuner: keep the face together instead of spreading it over an empty card */
+.t-face{justify-content:center;gap:clamp(10px,4cqh,28px)}
+.t-note.idle{font-size:clamp(56px,10cqh,80px)}
+.top-right{flex:none}
+.topkey .tk-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
 </style>
 </head>
 <body data-tab="scales">
 <div id="app">
   <header class="top">
     <h1>Fiddle Practice</h1>
-    <button type="button" id="top-tune" class="topkey" aria-haspopup="dialog" aria-label="Choose a tune">
-      <span class="tk-name" id="top-tune-name">Tunes</span><span class="tk-sig" id="top-tune-sig"></span>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-    </button>
     <button type="button" id="top-key" class="topkey" aria-haspopup="dialog" aria-label="Change key">
       <span class="tk-name" id="top-key-name">D major</span><span class="tk-sig" id="top-key-sig"></span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
     </button>
+    <button type="button" id="top-tune" class="topkey" aria-haspopup="dialog" aria-label="Choose a tune">
+      <span class="tk-name" id="top-tune-name">Tunes</span><span class="tk-sig" id="top-tune-sig"></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
     <div class="top-right">
-      <button type="button" id="top-stop" class="pill" hidden aria-label="Stop the metronome"><span class="pulse"></span><span id="top-stop-text">Stop</span></button>
-      <button type="button" id="btn-about" class="icon-btn" aria-haspopup="dialog" aria-label="The stave and notes on this key">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.4v.4"/></svg>
-      </button>
-      <button type="button" id="btn-settings" class="icon-btn" aria-haspopup="dialog" aria-label="Sound settings">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+      <button type="button" id="top-stop" class="pill" hidden><span class="pulse"></span><span id="top-stop-text">Stop</span></button>
+      <button type="button" id="btn-menu" class="icon-btn" aria-haspopup="dialog" aria-label="More">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle class="solid" cx="5" cy="12" r="1.9"/><circle class="solid" cx="12" cy="12" r="1.9"/><circle class="solid" cx="19" cy="12" r="1.9"/></svg>
       </button>
     </div>
   </header>
@@ -473,109 +532,82 @@ textarea{resize:vertical;min-height:64px}
       <div class="two-col">
         <div class="col-board">
           <div class="seg" id="seg-pattern" role="group" aria-label="What to practise"></div>
-          <div class="board-row">
-            <div class="board-wrap"><svg id="fb" class="fb" role="group" aria-label="Fingerboard chart"></svg></div>
-            <div class="rail">
-              <span class="rail-cap">Dots show</span>
-              <div class="vgrid" id="rail-label" role="group" aria-label="What the dots show"></div>
-              <span class="rail-cap">Octave</span>
-              <div class="vgrid two" id="rail-range" role="group" aria-label="How much of the scale"></div>
-              <span class="rail-cap">Arpeggio of</span>
-              <div class="vgrid two" id="rail-chord" role="group" aria-label="Arpeggio of which chord"></div>
-            </div>
-          </div>
-          <div class="strip" id="scales-strip">
-            <p class="strip-hint" id="tapline" aria-live="polite"></p>
+          <div class="row2" id="scales-row2" role="group"></div>
+          <div class="board-row"><div class="board-wrap"><svg id="fb" class="fb" role="group" aria-label="Fingerboard chart"></svg></div></div>
+          <div class="strip">
+            <div class="strip-line"><p class="strip-hint" id="tapline" aria-live="polite"></p><button type="button" id="dots-toggle" class="mini-toggle" aria-label="What the dots show"></button></div>
             <div class="staff-scroll mini" id="staff-mini" aria-hidden="true"></div>
           </div>
         </div>
         <div class="col-side">
-          <div class="card" id="card-stave">
-            <h2>On the stave</h2>
-            <div class="staff-scroll" id="staff" tabindex="0"></div>
-          </div>
+          <div class="card" id="card-stave"><h2>On the stave</h2><div class="staff-scroll" id="staff" tabindex="0"></div></div>
           <div class="card" id="card-play">
             <h2>Play along</h2>
             <div class="play-fields" id="play-fields">
               <div class="field"><span class="field-label">Rhythm</span><div class="seg" id="chips-rhythm" role="group" aria-label="Rhythm"></div></div>
-              <p class="hint lines2" id="rhythm-hint"></p>
-              <div class="field"><span class="field-label">Bowing <span class="bowkey"><span class="bowmark" id="bowkey-down"></span>down <span class="bowmark" id="bowkey-up"></span>up</span></span><div class="grid c2 rows2" id="chips-bowing" role="group" aria-label="Bowing"></div></div>
-              <div class="field"><span class="field-label">Drone, a held note to tune against</span><div class="seg" id="chips-drone" role="group" aria-label="Drone"></div></div>
-              <div class="grid c2">
-                <label class="switch" for="sw-loop"><input type="checkbox" id="sw-loop"><span>Repeat</span></label>
-                <label class="switch" for="sw-click"><input type="checkbox" id="sw-click"><span>Click</span></label>
+              <div class="field"><span class="field-label">Bowing <span class="bowkey"><span class="bowmark" id="bowkey-down"></span>down <span class="bowmark" id="bowkey-up"></span>up</span></span><div class="grid c2" id="chips-bowing" role="group" aria-label="Bowing"></div></div>
+              <div class="field"><span class="field-label">Drone</span><div class="seg" id="chips-drone" role="group" aria-label="Drone"></div></div>
+              <div class="field" id="arp-range-field"><span class="field-label">Arpeggio range</span><div class="seg" id="chips-arp-range" role="group" aria-label="Arpeggio range"></div></div>
+              <div class="switch-list">
                 <label class="switch" for="sw-listen"><input type="checkbox" id="sw-listen"><span>Listen to me</span></label>
+                <label class="switch" for="sw-loop"><input type="checkbox" id="sw-loop"><span>Keep repeating</span></label>
+                <label class="switch" for="sw-click"><input type="checkbox" id="sw-click"><span>Click while it plays</span></label>
+                <label class="switch" for="sw-alt"><input type="checkbox" id="sw-alt"><span>Show second places to play a note</span></label>
               </div>
             </div>
           </div>
           <div class="side-slot" id="about-slot">
             <div class="about-cards" id="about-cards">
-              <div class="card" id="card-about">
-                <h2 id="about-title">About this key</h2>
-                <div id="about-body"></div>
-              </div>
-              <div class="card" id="card-fingers">
-                <h2>Where the fingers sit</h2>
-                <ul class="tips" id="finger-tips"></ul>
-                <div class="fingerrows" id="finger-rows"></div>
-              </div>
+              <div class="card" id="card-about"><h2 id="about-title">About this key</h2><div id="about-body"></div></div>
+              <div class="card" id="card-fingers"><h2>Where the fingers sit</h2><ul class="tips" id="finger-tips"></ul><div class="fingerrows" id="finger-rows"></div></div>
             </div>
           </div>
         </div>
       </div>
-      <div class="bar bar-scales" id="transport">
+      <div class="bar bar-main" id="transport">
         <div class="drawer" id="play-drawer" role="region" aria-label="Play-along options" hidden>
           <div class="drawer-head"><h2>Play along</h2><button type="button" id="play-drawer-close" class="icon-btn" aria-label="Close options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
           <div id="play-drawer-body"></div>
         </div>
         <button type="button" id="play-btn" class="primary playbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-play" d="M8 5v14l11-7z"/><rect class="ic-stop" x="6" y="6" width="12" height="12" rx="2"/></svg><span id="play-text">Play</span></button>
         <button type="button" id="tempo-down" class="step" aria-label="Slower">&minus;</button>
-        <div class="tempo-read"><b id="tempo-val">72</b><small>a minute</small></div>
+        <button type="button" id="tempo-read" class="tempo-read" aria-label="Tempo; open the metronome"><b id="tempo-val">72</b><small>a minute</small></button>
         <button type="button" id="tempo-up" class="step" aria-label="Faster">+</button>
-        <button type="button" id="play-opts" class="optbtn" aria-expanded="false" aria-controls="play-drawer" aria-label="Rhythm, bowing and drone">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span id="play-opts-cap">Long</span>
-        </button>
+        <button type="button" id="play-opts" class="optbtn" aria-expanded="false" aria-controls="play-drawer" aria-label="Rhythm, bowing and drone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span id="play-opts-cap">Long</span></button>
         <div class="beatdots" id="s-dots" aria-hidden="true"></div>
       </div>
     </section>
 
-    <!-- Metronome -->
-    <section id="view-metronome" class="view fit" aria-label="Metronome" hidden>
-      <div class="narrow spread">
-        <div class="beatdots big" id="m-dots" aria-hidden="true"></div>
-        <div class="bpm-row">
-          <button type="button" id="m-minus" class="step big" aria-label="Slower">&minus;</button>
-          <div class="bpm"><b id="m-bpm">72</b><small>clicks a minute</small></div>
-          <button type="button" id="m-plus" class="step big" aria-label="Faster">+</button>
-        </div>
-        <input type="range" id="m-slider" min="40" max="240" step="1" aria-label="Tempo">
-        <div class="field"><span class="field-label">Kind of tune</span><div class="grid c4" id="m-types" role="group" aria-label="Kind of tune"></div></div>
-        <p class="hint lines2" id="m-hint"></p>
-        <label class="switch" for="m-sub"><input type="checkbox" id="m-sub"><span>Soft clicks on the notes in between</span></label>
+    <!-- Tunes -->
+    <section id="view-tunes" class="view fit" aria-label="Tunes" hidden>
+      <div class="pg-info">
+        <p class="strip-hint" id="pg-now" aria-live="polite"></p>
+        <button type="button" id="pg-check" class="pg-checkbtn" hidden></button>
+        <button type="button" id="pg-loopbtn" class="mini-toggle" aria-pressed="false">Loop</button>
       </div>
-      <div class="bar bar-2">
-        <button type="button" id="m-start" class="primary playbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-play" d="M8 5v14l11-7z"/><rect class="ic-stop" x="6" y="6" width="12" height="12" rx="2"/></svg><span id="m-start-text">Start</span></button>
-        <button type="button" id="m-tap" class="ghost">Tap the tempo</button>
+      <div class="pg-score" id="pg-score"></div>
+      <div class="bar bar-main" id="pg-bar">
+        <button type="button" id="pg-play" class="primary playbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-play" d="M8 5v14l11-7z"/><rect class="ic-stop" x="6" y="6" width="12" height="12" rx="2"/></svg><span id="pg-play-text">Play</span></button>
+        <button type="button" id="pg-tempo-down" class="step" aria-label="Slower">&minus;</button>
+        <button type="button" id="pg-tempo-read" class="tempo-read" aria-label="Tempo; open the metronome"><b id="pg-tempo-val">72</b><small>a minute</small></button>
+        <button type="button" id="pg-tempo-up" class="step" aria-label="Faster">+</button>
+        <button type="button" id="pg-view" class="optbtn" aria-haspopup="dialog" aria-label="What the score shows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>View</span></button>
+        <div class="beatdots" id="pg-dots" aria-hidden="true"></div>
       </div>
     </section>
 
     <!-- Tuner -->
     <section id="view-tuner" class="view fit" aria-label="Tuner" hidden>
       <div class="narrow spread tuner">
-        <div class="seg" id="t-mode" role="group" aria-label="Tuner mode"></div>
         <div class="t-face">
-        <div class="t-strings" id="t-strings" aria-hidden="true"></div>
-        <div class="t-note" id="t-note">&ndash;</div>
-        <div class="t-gauge">
-          <div class="t-meter" aria-hidden="true">
-            <div class="t-zone"></div>
-            <div class="t-ticks"><i></i><i></i><i></i><i></i><i></i></div>
-            <div class="t-needle" id="t-needle"></div>
+          <div class="t-strings" id="t-strings" aria-hidden="true"></div>
+          <div class="t-note idle" id="t-note">&ndash;</div>
+          <div class="t-gauge">
+            <div class="t-meter" aria-hidden="true"><div class="t-zone"></div><div class="t-ticks"><i></i><i></i><i></i><i></i><i></i></div><div class="t-needle" id="t-needle"></div></div>
+            <div class="t-scale" aria-hidden="true"><span>flat</span><span>in tune</span><span>sharp</span></div>
           </div>
-          <div class="t-scale" aria-hidden="true"><span>flat</span><span>in tune</span><span>sharp</span></div>
+          <p class="t-status" id="t-status" aria-live="polite"></p>
         </div>
-        </div>
-        <p class="t-status" id="t-status" aria-live="polite"></p>
       </div>
       <div class="bar bar-tuner">
         <button type="button" id="t-listen" class="primary">Listen</button>
@@ -583,123 +615,64 @@ textarea{resize:vertical;min-height:64px}
       </div>
     </section>
 
-    <!-- Ear training -->
+    <!-- Ear training: same frame as Scales so the fingerboard box is identical -->
     <section id="view-ear" class="view fit" aria-label="Ear training" hidden>
       <div class="two-col">
         <div class="col-board">
           <div class="seg" id="ear-levels" role="group" aria-label="Which notes can come up"></div>
-          <div class="board-row">
-            <div class="board-wrap"><svg id="ear-fb" class="fb" role="group" aria-label="Fingerboard: tap the note you heard"></svg></div>
-            <div class="rail ear">
-              <span class="rail-cap">Dots show</span>
-              <div class="vgrid" id="ear-label" role="group" aria-label="What the dots show"></div>
-              <span class="rail-cap">Score</span>
-              <div class="vgrid">
-                <div class="tile"><small>First time</small><b id="ear-score">0 of 0</b></div>
-                <div class="tile"><small>In a row</small><b id="ear-streak">0</b></div>
-                <div class="tile"><small>Best</small><b id="ear-best">0</b></div>
-              </div>
-            </div>
-          </div>
-          <div class="strip" id="ear-strip">
-            <p class="strip-hint ear-msg" id="ear-msg" aria-live="polite"></p>
+          <div class="row2 scoreline" aria-live="polite"><span>First time <b id="ear-score">0 of 0</b></span><span>In a row <b id="ear-streak">0</b></span><span>Best <b id="ear-best">0</b></span></div>
+          <div class="board-row"><div class="board-wrap"><svg id="ear-fb" class="fb" role="group" aria-label="Fingerboard: tap the note you heard"></svg></div></div>
+          <div class="strip">
+            <div class="strip-line"><p class="strip-hint ear-msg" id="ear-msg" aria-live="polite"></p><button type="button" id="ear-dots" class="mini-toggle" aria-label="What the dots show"></button></div>
             <div class="staff-scroll mini" id="ear-staff" aria-hidden="true"></div>
           </div>
         </div>
         <div class="col-side">
-          <div class="card">
-            <h2>How it works</h2>
-            <p>Press New note. You hear the home note of the key first, then a mystery note. Tap the dot you think it was.</p>
-            <p class="hint">Start with the first five notes. Hide the note names when that gets easy.</p>
-          </div>
+          <div class="card"><h2>How it works</h2><p>Tap New note. You hear the home note of the key first, then a mystery note. Tap the dot you think it was.</p></div>
         </div>
       </div>
       <div class="bar bar-4">
         <button type="button" id="ear-new" class="primary">New note</button>
         <button type="button" id="ear-again" class="ghost">Again</button>
-        <button type="button" id="ear-home" class="ghost">Home</button>
+        <button type="button" id="ear-home" class="ghost">Home note</button>
         <button type="button" id="ear-show" class="ghost">Show me</button>
       </div>
     </section>
 
-    <!-- Tunes: sheet music on a time grid -->
-    <section id="view-tunes" class="view" aria-label="Tunes" hidden>
-      <div class="pg-tools">
-        <div class="seg" id="pg-grid" role="group" aria-label="Grid"></div>
-        <button type="button" id="pg-loopbtn" class="icon-btn" aria-pressed="false" aria-label="Loop some bars">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 0 1 3-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 0 1-3 3H4"/></svg>
-        </button>
-        <button type="button" id="pg-view" class="icon-btn" aria-haspopup="dialog" aria-label="What the score shows">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-        </button>
-      </div>
-      <div class="pg-info"><p class="strip-hint" id="pg-now" aria-live="polite"></p><button type="button" id="pg-check" class="pg-checkbtn" hidden></button></div>
-      <div class="pg-score" id="pg-score"></div>
-      <div class="bar bar-scales" id="pg-bar">
-        <button type="button" id="pg-play" class="primary playbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-play" d="M8 5v14l11-7z"/><rect class="ic-stop" x="6" y="6" width="12" height="12" rx="2"/></svg><span id="pg-play-text">Play</span></button>
-        <button type="button" id="pg-tempo-down" class="step" aria-label="Slower">&minus;</button>
-        <div class="tempo-read"><b id="pg-tempo-val">72</b><small>a minute</small></div>
-        <button type="button" id="pg-tempo-up" class="step" aria-label="Faster">+</button>
-        <button type="button" id="pg-add" class="optbtn" aria-haspopup="dialog" aria-label="Add a tune from a photo or ABC">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Add</span>
-        </button>
-        <div class="beatdots" id="pg-dots" aria-hidden="true"></div>
-      </div>
-    </section>
-
-    <!-- Practice log -->
-    <section id="view-log" class="view" aria-label="Practice log" hidden>
+    <!-- Practice -->
+    <section id="view-log" class="view" aria-label="Practice" hidden>
       <div class="narrow wide">
         <div class="card today">
           <div class="today-top">
-            <div><h2>Today</h2><div class="timer" id="log-timer">0:00</div></div>
+            <div class="timer" id="log-timer">0:00</div>
             <div class="today-stats"><div><b id="log-streak">0</b><small id="log-streak-label">days in a row</small></div><div><b id="log-week">0 min</b><small>this week</small></div></div>
           </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><h2>Key of the day</h2><button type="button" id="log-kotd" class="link">Open in Scales</button></div>
-          <p class="hint" id="log-kotd-text"></p>
+          <div class="today-btns">
+            <button type="button" id="log-start" class="primary">Start practice</button>
+            <button type="button" id="log-minus" class="ghost" aria-label="Take off five minutes">&minus;5</button>
+            <button type="button" id="log-plus" class="ghost" aria-label="Add five minutes">+5</button>
+          </div>
+          <div class="week">
+            <div class="cal-head" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+            <div class="cal" id="log-cal" aria-label="This week"></div>
+            <p class="hint" id="log-day" aria-live="polite"></p>
+          </div>
         </div>
         <div class="card">
           <div class="card-head"><h2>Today’s routine</h2><button type="button" id="log-edit" class="link">Edit</button></div>
           <ul class="routine" id="log-routine"></ul>
           <form class="addrow" id="log-add-form" hidden><input type="text" id="log-add-text" placeholder="Add a step" aria-label="New routine step" maxlength="80"><button type="submit" class="ghost">Add</button></form>
+          <textarea id="log-note" rows="1" placeholder="Notes for today" aria-label="Notes for today"></textarea>
         </div>
-        <div class="card">
-          <h2>Notes for today</h2>
-          <textarea id="log-note" rows="2" placeholder="Which tunes? What went well? What to pick up tomorrow?" aria-label="Notes for today"></textarea>
-        </div>
-        <div class="card">
-          <h2>Back-up</h2>
-          <p class="hint" id="bk-text">Your tunes, practice log, routine and settings live only on this device. Save a copy now and then, so a new phone or a reset doesn't lose them.</p>
-          <div class="grid c2">
-            <button type="button" id="bk-save" class="ghost">Save a back-up</button>
-            <label class="ghost filebtn" for="bk-file">Restore<input type="file" id="bk-file" accept=".json,application/json"></label>
-          </div>
-          <p class="hint" id="bk-status" aria-live="polite"></p>
-          <div class="grid c2" id="bk-confirm" hidden><button type="button" id="bk-yes" class="primary">Replace everything</button><button type="button" id="bk-no" class="ghost">Keep what's here</button></div>
-        </div>
-        <div class="card">
-          <h2>Last four weeks</h2>
-          <div class="cal-head" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
-          <div class="cal" id="log-cal"></div>
-          <p class="hint" id="log-day" aria-live="polite">Tap a day to see what you did.</p>
-        </div>
-      </div>
-      <div class="bar bar-log">
-        <button type="button" id="log-start" class="primary">Start practice</button>
-        <button type="button" id="log-minus" class="ghost" aria-label="Take off five minutes">&minus;5 min</button>
-        <button type="button" id="log-plus" class="ghost" aria-label="Add five minutes">+5 min</button>
       </div>
     </section>
   </main>
 
   <nav class="tabs" aria-label="Sections">
     <button type="button" data-tab="scales" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M12 3v18M17 3v18"/><circle class="solid" cx="7" cy="9" r="2.3"/><circle class="solid" cx="12" cy="15" r="2.3"/><circle class="solid" cx="17" cy="8" r="2.3"/></svg><span>Scales</span></button>
-    <button type="button" data-tab="metronome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 18H5z"/><path d="M12 16l5-10"/></svg><span>Metronome</span></button>
+    <button type="button" data-tab="tunes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 13h8M8 16h5"/></svg><span>Tunes</span></button>
     <button type="button" data-tab="tuner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17a8.5 8.5 0 0 1 17 0"/><path d="M12 17l4.5-7"/><circle class="solid" cx="12" cy="17" r="1.6"/></svg><span>Tuner</span></button>
     <button type="button" data-tab="ear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10a5 5 0 1 1 10 0c0 3-3 3.6-3 6.2a3 3 0 0 1-5.6 1.5"/><path d="M10 10.5a2 2 0 1 1 4 0"/></svg><span>Ear</span></button>
-    <button type="button" data-tab="tunes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 13h8M8 16h5"/></svg><span>Tunes</span></button>
     <button type="button" data-tab="log"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><span>Practice</span></button>
   </nav>
 </div>
@@ -711,12 +684,59 @@ textarea{resize:vertical;min-height:64px}
     <div class="sheet-body" id="keys-body"></div>
   </div>
 </div>
-
-<!-- The stave and notes on the key (phones; on a wide screen these sit beside the fingerboard) -->
 <div class="sheet" id="sheet-about" role="dialog" aria-modal="true" aria-labelledby="sheet-about-title" hidden>
   <div class="sheet-panel">
     <div class="sheet-head"><h2 id="sheet-about-title">About this key</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="sheet-body" id="about-sheet-body"><div id="about-stave-slot"></div></div>
+  </div>
+</div>
+<!-- Metronome -->
+<div class="sheet" id="sheet-metro" role="dialog" aria-modal="true" aria-labelledby="sheet-metro-title" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head"><h2 id="sheet-metro-title">Metronome</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-body metro">
+      <div class="beatdots big" id="m-dots" aria-hidden="true"></div>
+      <div class="bpm-row">
+        <button type="button" id="m-minus" class="step big" aria-label="Slower">&minus;</button>
+        <div class="bpm"><b id="m-bpm">72</b><small>clicks a minute</small></div>
+        <button type="button" id="m-plus" class="step big" aria-label="Faster">+</button>
+      </div>
+      <div class="grid c4" id="m-types" role="group" aria-label="Kind of tune"></div>
+      <p class="hint" id="m-hint"></p>
+      <label class="switch" for="m-sub"><input type="checkbox" id="m-sub"><span>Soft clicks in between</span></label>
+      <div class="grid c2">
+        <button type="button" id="m-start" class="primary playbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-play" d="M8 5v14l11-7z"/><rect class="ic-stop" x="6" y="6" width="12" height="12" rx="2"/></svg><span id="m-start-text">Start click</span></button>
+        <button type="button" id="m-tap" class="ghost">Tap the tempo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- More -->
+<div class="sheet" id="sheet-menu" role="dialog" aria-modal="true" aria-labelledby="sheet-menu-title" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head"><h2 id="sheet-menu-title">More</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-body">
+      <div class="menu-list">
+        <button type="button" id="menu-about" class="menu-row"><b id="menu-about-title">About this key</b><small>The stave, finger pattern and tunes</small></button>
+        <button type="button" id="menu-sound" class="menu-row"><b>Sound</b><small>Volumes and tuning pitch</small></button>
+        <button type="button" id="menu-metro" class="menu-row"><b>Metronome</b><small>Click only, tap tempo</small></button>
+      </div>
+      <div class="menu-sec">
+        <h3>Back-up</h3>
+        <div class="grid c2">
+          <button type="button" id="bk-save" class="ghost">Save a back-up</button>
+          <label class="ghost filebtn" for="bk-file">Restore<input type="file" id="bk-file" accept=".json,application/json"></label>
+        </div>
+        <p class="hint" id="bk-status" aria-live="polite">Keeps your tunes, practice log and settings safe if the phone is reset.</p>
+        <div class="grid c2" id="bk-confirm" hidden><button type="button" id="bk-yes" class="primary">Replace everything</button><button type="button" id="bk-no" class="ghost">Keep what's here</button></div>
+      </div>
+      <div class="menu-sec">
+        <h3>Microphone</h3>
+        <p class="hint" id="mic-state">Checking…</p>
+      </div>
+      <p class="fine">Version <span id="app-version">2026.12.21-a04bf50</span>. Works without the internet; nothing leaves this device unless you read a photo with Claude. Music symbols from the Bravura font, SIL Open Font License.</p>
+    </div>
   </div>
 </div>
 
@@ -726,11 +746,10 @@ textarea{resize:vertical;min-height:64px}
     <div class="sheet-head"><h2 id="sheet-tunes-title">Your tunes</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="sheet-body">
       <ul class="tunelist" id="tune-list"></ul>
-      <button type="button" id="tunes-add" class="primary">Add a tune</button>
+      <button type="button" id="tunes-add" class="primary">Add a tune: photo or ABC</button>
     </div>
   </div>
 </div>
-
 <!-- Add or edit a tune -->
 <div class="sheet" id="sheet-import" role="dialog" aria-modal="true" aria-labelledby="sheet-import-title" hidden>
   <div class="sheet-panel">
@@ -758,25 +777,23 @@ textarea{resize:vertical;min-height:64px}
     </div>
   </div>
 </div>
-
 <!-- What the score shows -->
 <div class="sheet" id="sheet-pgview" role="dialog" aria-modal="true" aria-labelledby="sheet-pgview-title" hidden>
   <div class="sheet-panel">
     <div class="sheet-head"><h2 id="sheet-pgview-title">On the score</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="sheet-body">
-      <div class="grid c2 pg-switches">
-        <label class="switch" for="pg-names"><input type="checkbox" id="pg-names"><span>Note names</span></label>
+      <div class="field"><span class="field-label">Grid</span><div class="seg" id="pg-grid" role="group" aria-label="Grid"></div></div>
+      <div class="switch-list">
+        <label class="switch" for="pg-listen"><input type="checkbox" id="pg-listen"><span>Listen to me</span></label>
+        <label class="switch" for="pg-loop"><input type="checkbox" id="pg-loop"><span>Repeat the tune</span></label>
         <label class="switch" for="pg-counts"><input type="checkbox" id="pg-counts"><span>Counts</span></label>
-        <label class="switch" for="pg-pulse"><input type="checkbox" id="pg-pulse"><span>Main pulse</span></label>
+        <label class="switch" for="pg-names"><input type="checkbox" id="pg-names"><span>Note names</span></label>
         <label class="switch" for="pg-chords"><input type="checkbox" id="pg-chords"><span>Chords</span></label>
         <label class="switch" for="pg-shading"><input type="checkbox" id="pg-shading"><span>Beat shading</span></label>
-        <label class="switch" for="pg-loop"><input type="checkbox" id="pg-loop"><span>Repeat tune</span></label>
-        <label class="switch" for="pg-listen"><input type="checkbox" id="pg-listen"><span>Listen to me</span></label>
+        <label class="switch" for="pg-pulse"><input type="checkbox" id="pg-pulse"><span>Main pulse row</span></label>
       </div>
       <div class="field"><span class="field-label">Jig counting</span><div class="seg" id="pg-countstyle" role="group" aria-label="Jig counting"></div></div>
-      <p class="hint">These change what is shown, never where a note sits: each note's position is its time in the bar.</p>
-      <p class="hint">Listen to me: the app clicks but stays quiet, and the microphone marks each note you play green (in tune), orange (sharp) or blue (flat).</p>
-      <button type="button" id="pg-edit" class="ghost">Edit this tune's ABC</button>
+      <div class="grid c2"><button type="button" id="pg-edit" class="ghost">Edit the ABC</button><button type="button" id="pg-add" class="ghost">Add a tune</button></div>
     </div>
   </div>
 </div>
@@ -795,11 +812,9 @@ textarea{resize:vertical;min-height:64px}
         <button type="button" id="reset-btn" class="ghost">Erase the practice log</button>
         <span id="reset-confirm" hidden>Sure? <button type="button" id="reset-yes" class="link">Yes, erase it</button> <button type="button" id="reset-no" class="link">Keep it</button></span>
       </div>
-      <p class="fine" id="about-app">Fiddle Practice works without the internet. Nothing you do here leaves this device. Music symbols from the Bravura font, SIL Open Font License.</p>
     </div>
   </div>
 </div>
-
 <script>
 (function () {
 'use strict';
@@ -1662,7 +1677,7 @@ function renderStaff(host, key, ex, opt) {
       + (compact ? '' : '<text class="st-name" x="' + cx.toFixed(1) + '" y="153">' + n.note.name + '</text>') + '</g>';
   });
 
-  (plain ? [] : ex.strokes).forEach((s) => {
+  (plain || (opt && opt.bow === false) ? [] : ex.strokes).forEach((s) => {
     const x1 = xs[s.from], x2 = xs[s.to];
     if (s.to > s.from) {
       let yTop = 1e9;
@@ -2003,7 +2018,8 @@ const ScalesUI = (() => {
     const rootDeg = S.pattern === 'arpeggio' ? S.chordDegree : 0;
     rangeOpts = rangeOptions(lowestMidiOfDegree(key, rootDeg));
     if (S.pattern === 'thirds') rangeOpts[3].ok = false;      // thirds run within the octave(s)
-    range = rangeOpts.some((o) => o.id === S.range && o.ok) ? S.range : rangeOpts[0].id;
+    const want = S.pattern === 'arpeggio' ? (S.arpRange || 'oct1') : S.range;
+    range = rangeOpts.some((o) => o.id === want && o.ok) ? want : rangeOpts[0].id;
     const R = RHYTHMS[S.rhythm] || RHYTHMS.slow;
     S.rhythm = R.id;
     bowing = R.bowings.some((b) => b.id === S.bowing) ? S.bowing : R.bowings[0].id;
@@ -2024,7 +2040,7 @@ const ScalesUI = (() => {
     allNotes(key).forEach((n) => {
       positionsFor(n).forEach((p) => {
         const live = inSeq.has(n.midi);
-        if (!live && !p.primary) return;
+        if (!p.primary && (!live || !S.showAlt)) return;
         out.push({
           midi: n.midi, string: p.string, offset: p.offset, alt: !p.primary,
           role: !live ? 'dim' : n.degree === rootDeg ? 'tonic' : 'note',
@@ -2111,18 +2127,18 @@ const ScalesUI = (() => {
     choice($('#seg-pattern'), [{ id: 'scale', label: 'Scale' }, { id: 'arpeggio', label: 'Arpeggio' }, { id: 'thirds', label: 'Thirds' }], S.pattern, set('pattern'));
     fb.render(markers());
     fb.setActive(activeMidi);
-    choice($('#rail-label'), [{ id: 'name', label: 'Names' }, { id: 'finger', label: 'Fingers' }, { id: 'degree', label: 'Steps' }], S.labelMode, set('labelMode'));
-    choice($('#rail-range'), rangeOpts.map((o) => ({ id: o.id, label: o.label, title: o.title, disabled: !o.ok })), range, set('range'));
-    // Tapping a chord plays its arpeggio straight away, whatever was showing before.
-    choice($('#rail-chord'), chords.map((c) => ({ id: String(c.rootDegree), label: c.name, title: 'Arpeggio of ' + c.longName })),
-      S.pattern === 'arpeggio' ? String(S.chordDegree) : '', (id) => { S.chordDegree = Number(id); S.pattern = 'arpeggio'; Store.save(); render(); });
+    $('#dots-toggle').textContent = { name: 'Names', finger: 'Fingers', degree: 'Steps 1–7' }[S.labelMode] || 'Names';
+    renderRow2();
     if (changed || !staves.length) {
       hint(defaultHint());
       drawStaves();
       renderAbout();
     }
     choice($('#chips-rhythm'), Object.keys(RHYTHMS).map((id) => ({ id, label: RHYTHMS[id].label })), S.rhythm, set('rhythm'));
-    $('#rhythm-hint').textContent = ex.rhythm.hint;
+    const arpOpts = rangeOptions(lowestMidiOfDegree(key, S.chordDegree)).filter((o) => o.ok);
+    $('#arp-range-field').hidden = S.pattern !== 'arpeggio' || arpOpts.length < 2;
+    choice($('#chips-arp-range'), arpOpts.map((o) => ({ id: o.id, label: { oct1: arpOpts.length > 2 ? 'Low' : 'One octave', oct2: 'High', two: 'Both', full: 'All' }[o.id], title: o.title })), range, (id) => { S.arpRange = id; Store.save(); render(); });
+    $('#sw-alt').checked = !!S.showAlt;
     $('#play-opts-cap').textContent = ex.rhythm.short;
     choice($('#chips-bowing'), ex.rhythm.bowings, bowing, set('bowing'));
     const home = noteName(key.tonic);
@@ -2136,7 +2152,8 @@ const ScalesUI = (() => {
 
   function drawStaves() {
     const mini = $('#staff-mini');
-    staves = [renderStaff($('#staff'), key, ex), renderStaff(mini, key, ex, { compact: true, scale: 0.78, minWidth: mini.clientWidth - 10 })];
+    const bow = ex.bowing.groups.some((g) => g > 1) || !!ex.bowing.lead;
+    staves = [renderStaff($('#staff'), key, ex, { bow: true }), renderStaff(mini, key, ex, { compact: true, bow, scale: 0.78, minWidth: mini.clientWidth - 10 })];
     staves.forEach((s) => s.setActive(activeIdx));
   }
 
@@ -2161,6 +2178,25 @@ const ScalesUI = (() => {
     Transport.st.clickOn = S.clickOn;
     Transport.start('exercise', ex);
   }
+  /* The second row: octave choices for a scale or thirds, chord choices for an arpeggio. Always the same height. */
+  function renderRow2() {
+    const host = $('#scales-row2');
+    let items, current, cap;
+    if (S.pattern === 'arpeggio') {
+      cap = 'Chord';
+      items = chords.map((c) => ({ id: String(c.rootDegree), label: c.name, title: 'Arpeggio of ' + c.longName }));
+      current = String(S.chordDegree);
+    } else {
+      cap = 'Octave';
+      const ok = rangeOpts.filter((o) => o.ok);
+      const two = ok.some((o) => o.id === 'two');
+      items = ok.map((o) => ({ id: o.id, label: { oct1: two ? 'Low' : 'One', oct2: 'High', two: 'Both', full: ok.length > 3 ? 'All' : 'All notes' }[o.id], title: o.title }));
+      current = range;
+    }
+    host.setAttribute('aria-label', cap);
+    host.innerHTML = '<span class="row2-cap">' + cap + '</span>' + items.map((it) => '<button type="button" data-id="' + it.id + '" aria-pressed="' + (it.id === current) + '" aria-label="' + esc(it.title) + '">' + esc(it.label) + '</button>').join('');
+  }
+
   function setDrawer(open) {
     $('#play-drawer').hidden = !open;
     $('#play-opts').setAttribute('aria-expanded', String(open));
@@ -2186,6 +2222,19 @@ const ScalesUI = (() => {
     const glyphSvg = (g) => '<svg viewBox="' + g.box[0] + ' ' + (-g.box[3]) + ' ' + (g.box[2] - g.box[0]) + ' ' + (g.box[3] - g.box[1]) + '" aria-hidden="true"><path d="' + g.d + '" transform="scale(1 -1)"/></svg>';
     $('#bowkey-down').innerHTML = glyphSvg(GLYPHS.downBow);
     $('#bowkey-up').innerHTML = glyphSvg(GLYPHS.upBow);
+    $('#scales-row2').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-id]');
+      if (!b) return;
+      if (S.pattern === 'arpeggio') S.chordDegree = Number(b.getAttribute('data-id')); else S.range = b.getAttribute('data-id');
+      Store.save(); render();
+    });
+    $('#dots-toggle').addEventListener('click', () => {
+      const order = ['name', 'finger', 'degree'];
+      S.labelMode = order[(order.indexOf(S.labelMode) + 1) % order.length];
+      Store.save(); render();
+    });
+    $('#sw-alt').addEventListener('change', (e) => { S.showAlt = e.target.checked; Store.save(); render(); });
+    $('#tempo-read').addEventListener('click', () => App.openMetro());
     $('#top-key').addEventListener('click', () => App.pickKey(S.keyId, (id) => { S.keyId = id; Store.save(); render(); EarUI.keyChanged(); }));
     $('#play-btn').addEventListener('click', togglePlay);
     $('#play-opts').addEventListener('click', () => setDrawer($('#play-drawer').hidden));
@@ -2244,7 +2293,7 @@ const MetronomeUI = (() => {
       if (running()) Transport.st.meter = meterOf(type());
       render();
     });
-    $('#m-hint').textContent = t.sig + ' time. ' + t.hint;
+    $('#m-hint').textContent = t.sig + ' · ' + t.hint.split('. ').slice(1).join('. ');
     $('#m-sub').checked = S.subOn && t.sub > 1;
     $('#m-sub').disabled = t.sub < 2;
     if (!running()) beatDots($('#m-dots'), t.beats, -1);
@@ -2273,16 +2322,15 @@ const MetronomeUI = (() => {
   function init() {
     holdRepeat($('#m-minus'), () => Transport.setBpm(Transport.st.bpm - 1));
     holdRepeat($('#m-plus'), () => Transport.setBpm(Transport.st.bpm + 1));
-    $('#m-slider').addEventListener('input', (e) => Transport.setBpm(Number(e.target.value)));
     $('#m-start').addEventListener('click', toggle);
     $('#m-tap').addEventListener('click', tap);
     $('#m-sub').addEventListener('change', (e) => { S.subOn = e.target.checked; Transport.st.subOn = S.subOn; Store.save(); });
-    Transport.on('tempo', (bpm) => { $('#m-bpm').textContent = bpm; $('#m-slider').value = bpm; });
+    Transport.on('tempo', (bpm) => { $('#m-bpm').textContent = bpm; });
     Transport.on('beat', (e) => { if (Transport.st.mode === 'metronome') beatDots($('#m-dots'), Transport.st.meter.beats, e.beatInBar); });
     Transport.on('state', () => {
       const on = running();
       $('#m-start').classList.toggle('playing', on);
-      $('#m-start-text').textContent = on ? 'Stop' : 'Start';
+      $('#m-start-text').textContent = on ? 'Stop click' : 'Start click';
       if (!on) beatDots($('#m-dots'), type().beats, -1);
     });
     render();
@@ -2443,12 +2491,7 @@ const TunerUI = (() => {
     refTimer = setTimeout(stopRef, 5000);
   }
 
-  function render() {
-    choice($('#t-mode'), [{ id: 'strings', label: 'Tune the strings' }, { id: 'notes', label: 'Check any note' }], S.tunerMode, (id) => {
-      S.tunerMode = id; Store.save(); hist = []; render(); idle();
-    });
-    $('#t-strings').hidden = S.tunerMode !== 'strings';
-  }
+  function render() { S.tunerMode = 'strings'; }
 
   function init() {
     $('#t-strings').innerHTML = STRINGS.map((s) => '<span>' + s.name + '</span>').join('');
@@ -2470,7 +2513,7 @@ const TunerUI = (() => {
 
 const EarUI = (() => {
   const S = Store.data.settings;
-  const LEVELS = [{ id: 'five', label: 'First five' }, { id: 'octave', label: 'One octave' }, { id: 'all', label: 'Every note' }];
+  const LEVELS = [{ id: 'five', label: 'First five' }, { id: 'octave', label: 'One octave' }, { id: 'all', label: 'All notes' }];
   const LABELS = [{ id: 'name', label: 'Names' }, { id: 'finger', label: 'Fingers' }, { id: 'none', label: 'Blank' }];
   const INTRO = 'Tap New note to hear a mystery note';
   let fb, key, pool = [], home = 62, target = null, lastTarget = null, tries = 0, answered = true;
@@ -2512,7 +2555,7 @@ const EarUI = (() => {
     stave = renderStaff(host, key, buildExercise(pool, 'slow', 'single'), { compact: true, plain: true, scale: 0.78, minWidth: host.clientWidth - 10 });
     if (target && answered) reveal();
     choice($('#ear-levels'), LEVELS, S.earLevel, (id) => { S.earLevel = id; Store.save(); reset(); });
-    choice($('#ear-label'), LABELS, S.earLabel, (id) => { S.earLabel = id; Store.save(); render(); });
+    $('#ear-dots').textContent = (LABELS.find((l) => l.id === S.earLabel) || LABELS[0]).label;
     score();
   }
 
@@ -2596,6 +2639,11 @@ const EarUI = (() => {
       else if (target) Sound.tone(target.midi, 1);
       else msg('Tap New note first');
     });
+    $('#ear-dots').addEventListener('click', () => {
+      const i = LABELS.findIndex((l) => l.id === S.earLabel);
+      S.earLabel = LABELS[(i + 1) % LABELS.length].id; Store.save(); render();
+      if (target && answered) reveal();
+    });
     $('#ear-home').addEventListener('click', () => Sound.tone(home, 1));
     $('#ear-show').addEventListener('click', showMe);
     msg(INTRO);
@@ -2658,8 +2706,11 @@ const LogUI = (() => {
 
   function renderRoutine() {
     const t = Store.today();
+    const kotd = keyOfDay().name;
+    const text = (r) => r.id === 'r3' ? 'Scale of the day, ' + kotd + ', slowly with the drone' : r.text;
     $('#log-routine').innerHTML = Store.data.routine.map((r) => '<li><label for="rt-' + esc(r.id) + '"><input type="checkbox" id="rt-' + esc(r.id) + '" data-id="' + esc(r.id) + '"'
-      + (t.done.includes(r.id) ? ' checked' : '') + '><span>' + esc(r.text) + '</span></label>'
+      + (t.done.includes(r.id) ? ' checked' : '') + '><span>' + esc(text(r)) + '</span></label>'
+      + (r.id === 'r3' && !editing ? '<button type="button" class="link" data-kotd>Open</button>' : '')
       + (editing ? '<button type="button" class="del" data-del="' + esc(r.id) + '" aria-label="Remove ' + esc(r.text) + '">&times;</button>' : '') + '</li>').join('');
     $('#log-edit').textContent = editing ? 'Done' : 'Edit';
     $('#log-add-form').hidden = !editing;
@@ -2667,10 +2718,9 @@ const LogUI = (() => {
 
   function renderCal() {
     const d = monday();
-    d.setDate(d.getDate() - 21);
     const todayKey = dayKey(new Date());
     let h = '', future = false;
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < 7; i++) {
       const k = dayKey(d), rec = Store.data.days[k];
       const mins = rec ? rec.secs / 60 : 0;
       const lvl = mins >= 30 ? 4 : mins >= 20 ? 3 : mins >= 10 ? 2 : practised(rec) ? 1 : 0;
@@ -2697,8 +2747,6 @@ const LogUI = (() => {
     renderStats();
     renderRoutine();
     renderCal();
-    const k = keyOfDay();
-    $('#log-kotd-text').textContent = k.name + '. ' + signatureText(k) + '. A different session key comes up each day.';
     $('#log-note').value = Store.today().note || '';
   }
 
@@ -2809,8 +2857,10 @@ const LogUI = (() => {
       const b = e.target.closest('button[data-day]');
       if (b && !b.disabled) showDay(b.getAttribute('data-day'));
     });
-    $('#log-kotd').addEventListener('click', () => {
-      S.keyId = keyOfDay().id; Store.save();
+    $('#log-routine').addEventListener('click', (e) => {
+      if (!e.target.closest('[data-kotd]')) return;
+      e.preventDefault();
+      S.keyId = keyOfDay().id; S.pattern = 'scale'; S.drone = 'tonic'; Store.save();
       ScalesUI.render(); EarUI.keyChanged();
       App.show('scales');
     });
@@ -3749,7 +3799,7 @@ const TunesUI = (() => {
     return d.tunes;
   }
   function prefs() {
-    if (!S.pg) S.pg = { grid: 'auto', names: true, counts: true, pulse: true, chords: true, shading: true, countStyle: 'numbers', loop: true };
+    if (!S.pg || !S.pg.v2) S.pg = Object.assign({}, S.pg || {}, { v2: true, grid: '1/8', names: false, counts: true, pulse: false, chords: true, shading: true, countStyle: (S.pg && S.pg.countStyle) || 'numbers', loop: S.pg ? S.pg.loop !== false : true });
     return S.pg;
   }
   function current() {
@@ -3817,6 +3867,7 @@ const TunesUI = (() => {
   function loopButton() {
     const b = $('#pg-loopbtn');
     b.classList.toggle('picking', !!picking);
+    b.textContent = picking ? 'Cancel' : loop ? 'Loop on' : 'Loop';
     b.setAttribute('aria-pressed', String(!!loop && !picking));
     $('#pg-score').classList.toggle('picking', !!picking);
   }
@@ -3980,7 +4031,8 @@ const TunesUI = (() => {
       }
     });
     $('#tunes-add').addEventListener('click', () => { App.closeSheets(); openImport(null); });
-    $('#pg-add').addEventListener('click', () => openImport(null));
+    $('#pg-add').addEventListener('click', () => { App.closeSheets(); openImport(null); });
+    $('#pg-tempo-read').addEventListener('click', () => App.openMetro());
     $('#imp-file').addEventListener('change', (e) => readPhotos(Array.from(e.target.files || [])));
     $('#imp-check').addEventListener('click', checkAbc);
     $('#imp-save').addEventListener('click', saveAbc);
@@ -4035,14 +4087,13 @@ const TunesUI = (() => {
 
 const App = (() => {
   const S = Store.data.settings;
-  const TABS = ['scales', 'metronome', 'tuner', 'ear', 'tunes', 'log'];
+  const TABS = ['scales', 'tunes', 'tuner', 'ear', 'log'];
   const hooks = {
     tuner: { hide: () => TunerUI.hide() },
     ear: { show: () => EarUI.show(), hide: () => EarUI.hide() },
     scales: { show: () => ScalesUI.show() },
     tunes: { show: () => TunesUI.show() },
     log: { show: () => LogUI.show() },
-    metronome: { show: () => MetronomeUI.render() },
   };
   let current = null, wakeLock = null, keyPick = null;
   const phone = window.matchMedia('(max-width: 759px)');
@@ -4064,10 +4115,10 @@ const App = (() => {
 
   function topPill() {
     const st = Transport.st;
-    const owner = st.mode === 'metronome' ? 'metronome' : st.mode === 'tune' ? 'tunes' : 'scales';
-    const show = st.running && current !== owner;
+    const owner = st.mode === 'metronome' ? null : st.mode === 'tune' ? 'tunes' : 'scales';
+    const show = st.running && current !== owner && $('#sheet-metro').hidden;
     $('#top-stop').hidden = !show;
-    if (show) $('#top-stop-text').textContent = st.mode === 'metronome' ? 'Stop · ' + st.bpm : 'Stop';
+    if (show) $('#top-stop-text').textContent = 'Stop';
   }
 
   function show(tab) {
@@ -4088,6 +4139,27 @@ const App = (() => {
     topPill();
   }
 
+  function openMetro() { MetronomeUI.render(); openSheet('#sheet-metro'); }
+  function openMenu() {
+    const keyTab = current === 'scales' || current === 'ear';
+    $('#menu-about').hidden = !keyTab;
+    $('#menu-about-title').textContent = 'About ' + ScalesUI.key.name;
+    const el = $('#mic-state');
+    const say = (t) => { el.textContent = t; };
+    say('Checking…');
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) say('This browser does not offer a microphone to web apps.');
+      else if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: 'microphone' }).then((p) => {
+          say({ granted: 'Allowed. The tuner and Listen to me can hear you.',
+            denied: 'Blocked. On the iPhone or iPad: Settings › Apps › Safari › Microphone › Ask, then reopen the app.',
+            prompt: 'Not asked yet. The phone will ask the first time you press Listen on the Tuner.' }[p.state] || p.state);
+        }).catch(() => say('This phone does not report it. Press Listen on the Tuner to be asked.'));
+      } else say('This phone does not report it. Press Listen on the Tuner to be asked.');
+    } catch (e) { say('This phone does not report it.'); }
+    openSheet('#sheet-menu');
+  }
+
   /* Sheets */
   function openSheet(id) {
     const s = $(id);
@@ -4095,7 +4167,7 @@ const App = (() => {
     const c = $('[data-close]', s);
     if (c) c.focus();
   }
-  function closeSheets() { $$('.sheet').forEach((s) => { s.hidden = true; }); }
+  function closeSheets() { $$('.sheet').forEach((s) => { s.hidden = true; }); topPill(); }
 
   function pickKey(currentId, cb) {
     keyPick = cb;
@@ -4140,8 +4212,10 @@ const App = (() => {
     $('#reset-btn').addEventListener('click', () => { $('#reset-confirm').hidden = false; });
     $('#reset-no').addEventListener('click', () => { $('#reset-confirm').hidden = true; });
     $('#reset-yes').addEventListener('click', () => { Store.reset(); $('#reset-confirm').hidden = true; LogUI.show(); EarUI.keyChanged(); closeSheets(); });
-    $('#btn-settings').addEventListener('click', () => openSheet('#sheet-settings'));
-    $('#btn-about').addEventListener('click', () => openSheet('#sheet-about'));
+    $('#btn-menu').addEventListener('click', openMenu);
+    $('#menu-about').addEventListener('click', () => { closeSheets(); openSheet('#sheet-about'); });
+    $('#menu-sound').addEventListener('click', () => { closeSheets(); openSheet('#sheet-settings'); });
+    $('#menu-metro').addEventListener('click', () => { closeSheets(); openMetro(); });
   }
 
   function init() {
@@ -4178,7 +4252,7 @@ const App = (() => {
     show(TABS.includes(fromHash) ? fromHash : 'scales');
   }
 
-  return { init, show, pickKey, refreshWake, openSheet, closeSheets };
+  return { init, show, pickKey, refreshWake, openSheet, closeSheets, openMetro };
 })();
 
 App.init();

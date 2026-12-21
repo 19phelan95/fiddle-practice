@@ -3,7 +3,7 @@
 
 const EarUI = (() => {
   const S = Store.data.settings;
-  const LEVELS = [{ id: 'five', label: 'First five' }, { id: 'octave', label: 'One octave' }, { id: 'all', label: 'Every note' }];
+  const LEVELS = [{ id: 'five', label: 'First five' }, { id: 'octave', label: 'One octave' }, { id: 'all', label: 'All notes' }];
   const LABELS = [{ id: 'name', label: 'Names' }, { id: 'finger', label: 'Fingers' }, { id: 'none', label: 'Blank' }];
   const INTRO = 'Tap New note to hear a mystery note';
   let fb, key, pool = [], home = 62, target = null, lastTarget = null, tries = 0, answered = true;
@@ -45,7 +45,7 @@ const EarUI = (() => {
     stave = renderStaff(host, key, buildExercise(pool, 'slow', 'single'), { compact: true, plain: true, scale: 0.78, minWidth: host.clientWidth - 10 });
     if (target && answered) reveal();
     choice($('#ear-levels'), LEVELS, S.earLevel, (id) => { S.earLevel = id; Store.save(); reset(); });
-    choice($('#ear-label'), LABELS, S.earLabel, (id) => { S.earLabel = id; Store.save(); render(); });
+    $('#ear-dots').textContent = (LABELS.find((l) => l.id === S.earLabel) || LABELS[0]).label;
     score();
   }
 
@@ -128,6 +128,11 @@ const EarUI = (() => {
       if (target && !answered) playQuestion(false);
       else if (target) Sound.tone(target.midi, 1);
       else msg('Tap New note first');
+    });
+    $('#ear-dots').addEventListener('click', () => {
+      const i = LABELS.findIndex((l) => l.id === S.earLabel);
+      S.earLabel = LABELS[(i + 1) % LABELS.length].id; Store.save(); render();
+      if (target && answered) reveal();
     });
     $('#ear-home').addEventListener('click', () => Sound.tone(home, 1));
     $('#ear-show').addEventListener('click', showMe);

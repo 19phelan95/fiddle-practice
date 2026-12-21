@@ -13,9 +13,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 url = (ROOT / "dist" / "preview" / "index.html").as_uri()
 SIZES = [("iPhone 14, Home Screen", 390, 763), ("iPhone 14, Safari", 390, 664), ("iPhone SE, Home Screen", 375, 647),
          ("iPhone Pro Max, Home Screen", 430, 851), ("small Android", 360, 700), ("iPad portrait", 820, 1180)]
-GROUPS = ["#seg-pattern button", "#rail-label button", "#rail-range button", "#rail-chord button", "#ear-levels button",
-          "#ear-label button", "#view-ear .tile", "#view-ear .bar button", "#m-types button", "#view-metronome .bar button",
-          "#t-mode button", "#t-refs button", "#chips-rhythm button", "#chips-bowing button", "#chips-drone button"]
+GROUPS = ["#seg-pattern button", "#scales-row2 button", "#ear-levels button", "#view-ear .bar button",
+          "#t-refs button", "#chips-rhythm button", "#chips-bowing button", "#chips-drone button", ".tabs button"]
 problems = []
 
 RECT = "(sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 10) / 10); }"
@@ -47,8 +46,13 @@ with sync_playwright() as p:
         for kid in ("G-minor", "A-mixolydian", "D-major"):
             page.click("#top-key"); page.click(".keyopt[data-id='%s']" % kid); page.wait_for_timeout(60)
             boxes[kid] = page.evaluate(RECT, "#fb")
-        page.click("#rail-chord button >> nth=3"); page.wait_for_timeout(60)
+        page.click("#seg-pattern button[data-id=arpeggio]"); page.click("#scales-row2 button >> nth=3"); page.wait_for_timeout(60)
         boxes["chord"] = page.evaluate(RECT, "#fb")
+        page.click("#dots-toggle"); page.wait_for_timeout(60)
+        boxes["fingers"] = page.evaluate(RECT, "#fb")
+        page.click("#dots-toggle"); page.click("#dots-toggle")
+        page.click("#seg-pattern button[data-id=scale]"); page.wait_for_timeout(60)
+        boxes["scale again"] = page.evaluate(RECT, "#fb")
         dot = float(page.get_attribute("#fb .mk.note:not(.open):not(.alt) .dot", "r"))
         tab("ear")
         boxes["ear"] = page.evaluate(RECT, "#ear-fb")
@@ -64,10 +68,10 @@ with sync_playwright() as p:
 
         # 2. no scrolling on the one-screen tabs (phones)
         scroll = {}
-        for t in ("scales", "metronome", "tuner", "ear"):
+        for t in ("scales", "tunes", "tuner", "ear", "log"):
             tab(t)
             scroll[t] = page.evaluate("document.querySelector('#main').scrollHeight - document.querySelector('#main').clientHeight")
-            if phone and scroll[t] > 1:
+            if phone and t != "log" and scroll[t] > 1:
                 problems.append("%s: %s tab scrolls by %d px" % (name, t, scroll[t]))
             over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
             if over > 0:
@@ -79,7 +83,7 @@ with sync_playwright() as p:
             page.click("#play-opts")
         sizes = {}
         for sel in GROUPS:
-            for t in ("scales", "metronome", "tuner", "ear"):
+            for t in ("scales", "tuner", "ear"):
                 if page.locator(sel).first.is_visible():
                     break
                 tab(t)
@@ -91,13 +95,17 @@ with sync_playwright() as p:
                 problems.append("%s: nothing visible for %s" % (name, sel))
             elif not all(same(got[0], g) for g in got):
                 problems.append("%s: uneven buttons in %s: %s" % (name, sel, got))
-        rail_h = {sel: sizes[sel][0][1] for sel in ("#rail-label button", "#rail-range button", "#rail-chord button", "#ear-label button", "#view-ear .tile") if sizes.get(sel)}
-        if max(rail_h.values()) - min(rail_h.values()) > 0.6:
-            problems.append("%s: rail rows differ in height: %s" % (name, rail_h))
+        tab("scales")
+        rows = {"scales seg": page.evaluate(RECT, "#seg-pattern")[1:4:2], "scales row2": page.evaluate(RECT, "#scales-row2")[1:4:2]}
+        tab("ear")
+        rows.update({"ear seg": page.evaluate(RECT, "#ear-levels")[1:4:2], "ear row2": page.evaluate(RECT, "#view-ear .row2")[1:4:2]})
+        if not (same(rows["scales seg"], rows["ear seg"]) and same(rows["scales row2"], rows["ear row2"])):
+            problems.append("%s: top rows differ between Scales and Ear: %s" % (name, rows))
+        rail_h = {k: v[1] for k, v in rows.items()}
 
         # 4. bars: same height everywhere; Play and New note keep their size as the text changes
         bars = {}
-        for t in ("scales", "metronome", "tuner", "ear", "log"):
+        for t in ("scales", "tunes", "tuner", "ear"):
             tab(t)
             bars[t] = page.evaluate(RECT, "#view-%s .bar" % t)[3]
         if max(bars.values()) - min(bars.values()) > 0.6:
@@ -112,8 +120,8 @@ with sync_playwright() as p:
         if not (same(w0, w1) and same(w0, w2)):
             problems.append("%s: Play button changes size with its text: %s %s %s" % (name, w0, w1, w2))
 
-        print("%-28s box %s | dot radius %.1f | rail row %.0f px | bar %.0f px | scroll %s | Play as '%s'/'%s' | errors %s" % (
-            name, [round(v) for v in ref], dot, rail_h["#rail-label button"], bars["scales"], scroll, label1, label2, errs or "none"))
+        print("%-28s box %s | dot radius %.1f | row2 %.0f px | bar %.0f px | scroll %s | Play as '%s'/'%s' | errors %s" % (
+            name, [round(v) for v in ref], dot, rail_h["scales row2"], bars["scales"], scroll, label1, label2, errs or "none"))
         if errs:
             problems.append("%s: script errors %s" % (name, errs))
         page.context.close()

@@ -26,7 +26,7 @@ with sync_playwright() as p:
         pg.screenshot(path=str(shots / f"tunes-{name}-1.png"))
         before = pg.evaluate(POS)
         for grid in ("off", "beats", "1/8", "1/16", "auto"):
-            pg.click(f"#pg-grid button[data-id='{grid}']")
+            pg.click("#pg-view"); pg.click(f"#pg-grid button[data-id='{grid}']"); pg.click("#sheet-pgview [data-close]")
             for k in ("names", "counts", "pulse", "chords", "shading"):
                 pg.click("#pg-view"); pg.locator(f"label[for=pg-{k}]").click(); pg.click("#sheet-pgview [data-close]")
                 if pg.evaluate(POS) != before: errors.append(f"{name}: notes moved with grid {grid} / {k}")
@@ -43,12 +43,12 @@ with sync_playwright() as p:
         pg.click("#top-tune"); pg.locator("#tune-list .open").nth(2).click(); pg.wait_for_timeout(200)
         pg.screenshot(path=str(shots / f"tunes-{name}-3-jig.png"))
         # paste ABC
-        pg.click("#pg-add"); pg.fill("#imp-abc", "X:9\nT:Pasted Polka\nR:polka\nM:2/4\nL:1/8\nK:D\n|:\"D\"AF AF|\"A\"GE E2|\"D\"AF AF|\"A\"GE \"D\"D2:|")
+        pg.click("#pg-view"); pg.click("#pg-add"); pg.fill("#imp-abc", "X:9\nT:Pasted Polka\nR:polka\nM:2/4\nL:1/8\nK:D\n|:\"D\"AF AF|\"A\"GE E2|\"D\"AF AF|\"A\"GE \"D\"D2:|")
         pg.click("#imp-check"); print(name, "| check says:", pg.inner_text("#imp-warn"))
         pg.click("#imp-save"); pg.wait_for_timeout(200)
         print(name, "| now showing:", pg.inner_text("#top-tune-name"), "/", pg.inner_text("#top-tune-sig"))
         # photo with a stand-in Claude answer
-        pg.click("#pg-add")
+        pg.click("#pg-view"); pg.click("#pg-add")
         pg.locator("#imp-key-box summary").click() if not pg.locator("#imp-key").is_visible() else None
         pg.fill("#imp-key", "sk-ant-test")
         img = shots / f"tunes-{name}-1.png"

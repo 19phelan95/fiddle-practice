@@ -150,12 +150,7 @@ const TunerUI = (() => {
     refTimer = setTimeout(stopRef, 5000);
   }
 
-  function render() {
-    choice($('#t-mode'), [{ id: 'strings', label: 'Tune the strings' }, { id: 'notes', label: 'Check any note' }], S.tunerMode, (id) => {
-      S.tunerMode = id; Store.save(); hist = []; render(); idle();
-    });
-    $('#t-strings').hidden = S.tunerMode !== 'strings';
-  }
+  function render() { S.tunerMode = 'strings'; }
 
   function init() {
     $('#t-strings').innerHTML = STRINGS.map((s) => '<span>' + s.name + '</span>').join('');

@@ -33,28 +33,32 @@ with sync_playwright() as p:
         page.click(".keyopt[data-id='%s']" % kid)
         for pat in ("scale", "thirds", "arpeggio"):
             page.click("#seg-pattern button[data-id=%s]" % pat)
-            for ch in (ids("#rail-chord button") if pat == "arpeggio" else [None]):
+            for ch in (ids("#scales-row2 button") if pat == "arpeggio" else [None]):
                 if ch is not None:
-                    page.click("#rail-chord button[data-id='%s']" % ch)
-                for rid in ids("#rail-range button:not([disabled])"):
-                    page.click("#rail-range button[data-id=%s]" % rid)
+                    page.click("#scales-row2 button[data-id='%s']" % ch)
+                for rid in (ids("#scales-row2 button") if pat != "arpeggio" else [None]):
+                    if rid is not None:
+                        page.click("#scales-row2 button[data-id=%s]" % rid)
                     n = page.evaluate("[document.querySelectorAll('#fb .mk:not(.dim)').length, document.querySelectorAll('#staff .st-note').length, document.querySelectorAll('#staff-mini .st-note').length]")
                     if n[0] < 3 or n[1] < 5 or n[1] != n[2]:
                         errors.append("%s %s %s: only %s dots/notes" % (kid, pat, rid, n))
                     combos += 1
-        if len(ids("#rail-chord button")) != 4 or len(ids("#rail-range button")) != 4:
-            errors.append(kid + ": rail does not have four chords and four ranges")
+        if len(ids("#scales-row2 button")) != 4:
+            errors.append(kid + ": arpeggio row does not have four chords")
+        page.click("#seg-pattern button[data-id=scale]")
+        if not 1 <= len(ids("#scales-row2 button")) <= 4:
+            errors.append(kid + ": octave row has %d choices" % len(ids("#scales-row2 button")))
         overflow(kid)
     print("rendered", combos, "key/pattern/chord/range combinations across", len(key_ids), "keys")
 
-    # a chord button on its own switches to that arpeggio
-    page.click("#seg-pattern button[data-id=scale]")
-    page.click("#rail-chord button >> nth=1")
-    if page.get_attribute("#seg-pattern button[data-id=arpeggio]", "aria-pressed") != "true":
-        errors.append("tapping a chord did not switch to its arpeggio")
-    page.click("#seg-pattern button[data-id=scale]")
-    for m in ("finger", "degree", "name"):
-        page.click("#rail-label button[data-id=%s]" % m)
+    # the dots toggle cycles names -> fingers -> steps -> names; second positions are hidden until asked for
+    seen = []
+    for _ in range(3):
+        page.click("#dots-toggle"); seen.append(page.inner_text("#dots-toggle"))
+    if seen != ["Fingers", "Steps 1–7", "Names"]:
+        errors.append("dots toggle cycles " + str(seen))
+    if page.locator("#fb .mk.alt").count():
+        errors.append("second positions shown by default")
 
     # rhythms and bowings, with a moment of playback each; Play stays reachable with the drawer open
     page.click("#play-opts")
@@ -75,19 +79,37 @@ with sync_playwright() as p:
         page.wait_for_function("document.querySelector('#play-text').textContent === 'Play'", timeout=25000)
     except Exception:
         errors.append("play-along did not stop after one pass with repeat off")
+    page.locator("label[for=sw-alt]").click()
+    if not page.locator("#fb .mk.alt").count():
+        errors.append("second positions switch shows nothing")
+    page.locator("label[for=sw-alt]").click()
     page.click("#play-opts")
+    page.click("#seg-pattern button[data-id=arpeggio]")
+    page.click("#play-opts")
+    if page.locator("#arp-range-field").is_hidden():
+        errors.append("arpeggio range not in the options for an arpeggio")
+    for rid in ids("#chips-arp-range button"):
+        page.click("#chips-arp-range button[data-id=%s]" % rid)
+    page.click("#play-opts")
+    page.click("#seg-pattern button[data-id=scale]")
     if not page.locator("#play-drawer").is_hidden():
         errors.append("options drawer did not close")
     page.locator("#fb .mk.note").first.click()
     print("hint after a tap:", page.inner_text("#tapline"))
-    page.click("#btn-about")
+    page.click("#btn-menu")
+    print("menu mic line:", page.inner_text("#mic-state"), "| version", page.inner_text("#app-version"))
+    if page.locator("#menu-about").is_hidden():
+        errors.append("About this key missing from the menu on Scales")
+    page.click("#menu-about")
     about = page.inner_text("#sheet-about .sheet-body")
     if "Where the fingers sit" not in about or page.locator("#sheet-about #staff .st-note").count() < 5:
         errors.append("the key sheet is missing the stave or the finger notes")
     page.click("#sheet-about [data-close]")
 
-    # metronome
-    page.click(".tabs button[data-tab=metronome]")
+    # metronome, from the tempo readout
+    page.click("#tempo-read")
+    if page.locator("#sheet-metro").is_hidden():
+        errors.append("tempo readout did not open the metronome")
     for t in ids("#m-types button"):
         page.click("#m-types button[data-id=%s]" % t)
     page.click("#m-start"); page.wait_for_timeout(300)
@@ -95,7 +117,7 @@ with sync_playwright() as p:
         page.click("#m-tap"); page.wait_for_timeout(500)
     print("tapped tempo ->", page.inner_text("#m-bpm"), "(tapped every 0.5 s, want about 120)")
     page.click("#m-plus"); page.click("#m-minus")
-    page.locator("#m-slider").fill("96")
+    page.click("#sheet-metro [data-close]")
     page.click(".tabs button[data-tab=tuner]")
     if page.locator("#top-stop").is_hidden():
         errors.append("stop pill missing while the metronome runs on another tab")
@@ -103,7 +125,6 @@ with sync_playwright() as p:
     page.click("#top-stop")
 
     # tuner (no microphone here, so it must fail politely)
-    page.click("#t-mode button[data-id=notes]")
     page.click("#t-listen"); page.wait_for_timeout(400)
     print("tuner without a mic says:", page.inner_text("#t-status"))
     page.locator("#t-refs button").nth(2).click(); page.wait_for_timeout(200)
@@ -115,7 +136,7 @@ with sync_playwright() as p:
     for lvl in ("octave", "all", "five"):
         page.click("#ear-levels button[data-id=%s]" % lvl)
     for lab in ("finger", "none", "name"):
-        page.click("#ear-label button[data-id=%s]" % lab)
+        page.click("#ear-dots")
     page.click("#ear-new"); page.wait_for_timeout(200)
     page.click("#ear-again"); page.click("#ear-home"); page.click("#ear-show")
     print("ear after Show me:", page.inner_text("#ear-msg"), "|", page.inner_text("#ear-score"))
@@ -143,12 +164,12 @@ with sync_playwright() as p:
     print("log day line:", page.inner_text("#log-day"))
     print("streak:", page.inner_text("#log-streak"), page.inner_text("#log-streak-label"), "| week:", page.inner_text("#log-week"))
     page.click("#log-start"); page.wait_for_timeout(1200); page.click("#log-start")
-    page.click("#log-kotd")
+    page.click("#log-routine [data-kotd]")
     print("key of the day opened:", page.inner_text("#top-key-name"))
     overflow("log")
 
     # settings, and that everything survives a reload
-    page.click("#btn-settings")
+    page.click("#btn-menu"); page.click("#menu-sound")
     page.locator("#vol-click").fill("0.4"); page.locator("#vol-notes").fill("0.6"); page.locator("#vol-drone").fill("0.3")
     page.click("#a4-up"); page.click("#a4-down"); page.click("#a4-up")
     page.click("#sheet-settings [data-close]")
@@ -157,7 +178,7 @@ with sync_playwright() as p:
     page.click(".tabs button[data-tab=log]")
     kept = page.evaluate("[document.querySelector('#log-note').value, document.querySelector('#a4-val').textContent, document.querySelector('#log-routine').textContent.includes('Bow hold check')]")
     print("after reload: note, A4, added step kept ->", kept)
-    page.click("#btn-settings"); page.click("#reset-btn"); page.click("#reset-yes")
+    page.click("#btn-menu"); page.click("#menu-sound"); page.click("#reset-btn"); page.click("#reset-yes")
     page.click(".tabs button[data-tab=log]")
     print("after erase: timer", page.inner_text("#log-timer"))
     browser.close()

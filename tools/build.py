@@ -59,6 +59,11 @@ MANIFEST = {
 }
 
 
+SRC_HASH = hashlib.sha256(b''.join(p.read_bytes() for p in sorted(SRC.glob('*')) if p.is_file())).hexdigest()[:7]
+import datetime
+VERSION = datetime.date.today().strftime('%Y.%m.%d') + '-' + SRC_HASH
+
+
 def assemble(pwa):
     html = (SRC / "template.html").read_text()
     css = (SRC / "styles.css").read_text()
@@ -69,7 +74,7 @@ def assemble(pwa):
     html = html.replace("<!--__PWA_HEAD__-->", PWA_HEAD if pwa else "")
     html = html.replace("/*__CSS__*/", css)
     html = html.replace("/*__JS__*/", js)
-    return html
+    return html.replace("__BUILD__", VERSION)
 
 
 def main():

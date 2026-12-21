@@ -19,7 +19,7 @@ const TunesUI = (() => {
     return d.tunes;
   }
   function prefs() {
-    if (!S.pg) S.pg = { grid: 'auto', names: true, counts: true, pulse: true, chords: true, shading: true, countStyle: 'numbers', loop: true };
+    if (!S.pg || !S.pg.v2) S.pg = Object.assign({}, S.pg || {}, { v2: true, grid: '1/8', names: false, counts: true, pulse: false, chords: true, shading: true, countStyle: (S.pg && S.pg.countStyle) || 'numbers', loop: S.pg ? S.pg.loop !== false : true });
     return S.pg;
   }
   function current() {
@@ -87,6 +87,7 @@ const TunesUI = (() => {
   function loopButton() {
     const b = $('#pg-loopbtn');
     b.classList.toggle('picking', !!picking);
+    b.textContent = picking ? 'Cancel' : loop ? 'Loop on' : 'Loop';
     b.setAttribute('aria-pressed', String(!!loop && !picking));
     $('#pg-score').classList.toggle('picking', !!picking);
   }
@@ -250,7 +251,8 @@ const TunesUI = (() => {
       }
     });
     $('#tunes-add').addEventListener('click', () => { App.closeSheets(); openImport(null); });
-    $('#pg-add').addEventListener('click', () => openImport(null));
+    $('#pg-add').addEventListener('click', () => { App.closeSheets(); openImport(null); });
+    $('#pg-tempo-read').addEventListener('click', () => App.openMetro());
     $('#imp-file').addEventListener('change', (e) => readPhotos(Array.from(e.target.files || [])));
     $('#imp-check').addEventListener('click', checkAbc);
     $('#imp-save').addEventListener('click', saveAbc);

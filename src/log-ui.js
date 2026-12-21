@@ -51,8 +51,11 @@ const LogUI = (() => {
 
   function renderRoutine() {
     const t = Store.today();
+    const kotd = keyOfDay().name;
+    const text = (r) => r.id === 'r3' ? 'Scale of the day, ' + kotd + ', slowly with the drone' : r.text;
     $('#log-routine').innerHTML = Store.data.routine.map((r) => '<li><label for="rt-' + esc(r.id) + '"><input type="checkbox" id="rt-' + esc(r.id) + '" data-id="' + esc(r.id) + '"'
-      + (t.done.includes(r.id) ? ' checked' : '') + '><span>' + esc(r.text) + '</span></label>'
+      + (t.done.includes(r.id) ? ' checked' : '') + '><span>' + esc(text(r)) + '</span></label>'
+      + (r.id === 'r3' && !editing ? '<button type="button" class="link" data-kotd>Open</button>' : '')
       + (editing ? '<button type="button" class="del" data-del="' + esc(r.id) + '" aria-label="Remove ' + esc(r.text) + '">&times;</button>' : '') + '</li>').join('');
     $('#log-edit').textContent = editing ? 'Done' : 'Edit';
     $('#log-add-form').hidden = !editing;
@@ -60,10 +63,9 @@ const LogUI = (() => {
 
   function renderCal() {
     const d = monday();
-    d.setDate(d.getDate() - 21);
     const todayKey = dayKey(new Date());
     let h = '', future = false;
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < 7; i++) {
       const k = dayKey(d), rec = Store.data.days[k];
       const mins = rec ? rec.secs / 60 : 0;
       const lvl = mins >= 30 ? 4 : mins >= 20 ? 3 : mins >= 10 ? 2 : practised(rec) ? 1 : 0;
@@ -90,8 +92,6 @@ const LogUI = (() => {
     renderStats();
     renderRoutine();
     renderCal();
-    const k = keyOfDay();
-    $('#log-kotd-text').textContent = k.name + '. ' + signatureText(k) + '. A different session key comes up each day.';
     $('#log-note').value = Store.today().note || '';
   }
 
@@ -202,8 +202,10 @@ const LogUI = (() => {
       const b = e.target.closest('button[data-day]');
       if (b && !b.disabled) showDay(b.getAttribute('data-day'));
     });
-    $('#log-kotd').addEventListener('click', () => {
-      S.keyId = keyOfDay().id; Store.save();
+    $('#log-routine').addEventListener('click', (e) => {
+      if (!e.target.closest('[data-kotd]')) return;
+      e.preventDefault();
+      S.keyId = keyOfDay().id; S.pattern = 'scale'; S.drone = 'tonic'; Store.save();
       ScalesUI.render(); EarUI.keyChanged();
       App.show('scales');
     });

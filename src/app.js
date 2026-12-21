@@ -3,14 +3,13 @@
 
 const App = (() => {
   const S = Store.data.settings;
-  const TABS = ['scales', 'metronome', 'tuner', 'ear', 'tunes', 'log'];
+  const TABS = ['scales', 'tunes', 'tuner', 'ear', 'log'];
   const hooks = {
     tuner: { hide: () => TunerUI.hide() },
     ear: { show: () => EarUI.show(), hide: () => EarUI.hide() },
     scales: { show: () => ScalesUI.show() },
     tunes: { show: () => TunesUI.show() },
     log: { show: () => LogUI.show() },
-    metronome: { show: () => MetronomeUI.render() },
   };
   let current = null, wakeLock = null, keyPick = null;
   const phone = window.matchMedia('(max-width: 759px)');
@@ -32,10 +31,10 @@ const App = (() => {
 
   function topPill() {
     const st = Transport.st;
-    const owner = st.mode === 'metronome' ? 'metronome' : st.mode === 'tune' ? 'tunes' : 'scales';
-    const show = st.running && current !== owner;
+    const owner = st.mode === 'metronome' ? null : st.mode === 'tune' ? 'tunes' : 'scales';
+    const show = st.running && current !== owner && $('#sheet-metro').hidden;
     $('#top-stop').hidden = !show;
-    if (show) $('#top-stop-text').textContent = st.mode === 'metronome' ? 'Stop · ' + st.bpm : 'Stop';
+    if (show) $('#top-stop-text').textContent = 'Stop';
   }
 
   function show(tab) {
@@ -56,6 +55,27 @@ const App = (() => {
     topPill();
   }
 
+  function openMetro() { MetronomeUI.render(); openSheet('#sheet-metro'); }
+  function openMenu() {
+    const keyTab = current === 'scales' || current === 'ear';
+    $('#menu-about').hidden = !keyTab;
+    $('#menu-about-title').textContent = 'About ' + ScalesUI.key.name;
+    const el = $('#mic-state');
+    const say = (t) => { el.textContent = t; };
+    say('Checking…');
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) say('This browser does not offer a microphone to web apps.');
+      else if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: 'microphone' }).then((p) => {
+          say({ granted: 'Allowed. The tuner and Listen to me can hear you.',
+            denied: 'Blocked. On the iPhone or iPad: Settings › Apps › Safari › Microphone › Ask, then reopen the app.',
+            prompt: 'Not asked yet. The phone will ask the first time you press Listen on the Tuner.' }[p.state] || p.state);
+        }).catch(() => say('This phone does not report it. Press Listen on the Tuner to be asked.'));
+      } else say('This phone does not report it. Press Listen on the Tuner to be asked.');
+    } catch (e) { say('This phone does not report it.'); }
+    openSheet('#sheet-menu');
+  }
+
   /* Sheets */
   function openSheet(id) {
     const s = $(id);
@@ -63,7 +83,7 @@ const App = (() => {
     const c = $('[data-close]', s);
     if (c) c.focus();
   }
-  function closeSheets() { $$('.sheet').forEach((s) => { s.hidden = true; }); }
+  function closeSheets() { $$('.sheet').forEach((s) => { s.hidden = true; }); topPill(); }
 
   function pickKey(currentId, cb) {
     keyPick = cb;
@@ -108,8 +128,10 @@ const App = (() => {
     $('#reset-btn').addEventListener('click', () => { $('#reset-confirm').hidden = false; });
     $('#reset-no').addEventListener('click', () => { $('#reset-confirm').hidden = true; });
     $('#reset-yes').addEventListener('click', () => { Store.reset(); $('#reset-confirm').hidden = true; LogUI.show(); EarUI.keyChanged(); closeSheets(); });
-    $('#btn-settings').addEventListener('click', () => openSheet('#sheet-settings'));
-    $('#btn-about').addEventListener('click', () => openSheet('#sheet-about'));
+    $('#btn-menu').addEventListener('click', openMenu);
+    $('#menu-about').addEventListener('click', () => { closeSheets(); openSheet('#sheet-about'); });
+    $('#menu-sound').addEventListener('click', () => { closeSheets(); openSheet('#sheet-settings'); });
+    $('#menu-metro').addEventListener('click', () => { closeSheets(); openMetro(); });
   }
 
   function init() {
@@ -146,7 +168,7 @@ const App = (() => {
     show(TABS.includes(fromHash) ? fromHash : 'scales');
   }
 
-  return { init, show, pickKey, refreshWake, openSheet, closeSheets };
+  return { init, show, pickKey, refreshWake, openSheet, closeSheets, openMetro };
 })();
 
 App.init();

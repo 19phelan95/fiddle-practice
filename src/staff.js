@@ -55,7 +55,7 @@ function renderStaff(host, key, ex, opt) {
       + (compact ? '' : '<text class="st-name" x="' + cx.toFixed(1) + '" y="153">' + n.note.name + '</text>') + '</g>';
   });
 
-  (plain ? [] : ex.strokes).forEach((s) => {
+  (plain || (opt && opt.bow === false) ? [] : ex.strokes).forEach((s) => {
     const x1 = xs[s.from], x2 = xs[s.to];
     if (s.to > s.from) {
       let yTop = 1e9;

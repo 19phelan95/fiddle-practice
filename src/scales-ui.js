@@ -20,7 +20,8 @@ const ScalesUI = (() => {
     const rootDeg = S.pattern === 'arpeggio' ? S.chordDegree : 0;
     rangeOpts = rangeOptions(lowestMidiOfDegree(key, rootDeg));
     if (S.pattern === 'thirds') rangeOpts[3].ok = false;      // thirds run within the octave(s)
-    range = rangeOpts.some((o) => o.id === S.range && o.ok) ? S.range : rangeOpts[0].id;
+    const want = S.pattern === 'arpeggio' ? (S.arpRange || 'oct1') : S.range;
+    range = rangeOpts.some((o) => o.id === want && o.ok) ? want : rangeOpts[0].id;
     const R = RHYTHMS[S.rhythm] || RHYTHMS.slow;
     S.rhythm = R.id;
     bowing = R.bowings.some((b) => b.id === S.bowing) ? S.bowing : R.bowings[0].id;
@@ -41,7 +42,7 @@ const ScalesUI = (() => {
     allNotes(key).forEach((n) => {
       positionsFor(n).forEach((p) => {
         const live = inSeq.has(n.midi);
-        if (!live && !p.primary) return;
+        if (!p.primary && (!live || !S.showAlt)) return;
         out.push({
           midi: n.midi, string: p.string, offset: p.offset, alt: !p.primary,
           role: !live ? 'dim' : n.degree === rootDeg ? 'tonic' : 'note',
@@ -128,18 +129,18 @@ const ScalesUI = (() => {
     choice($('#seg-pattern'), [{ id: 'scale', label: 'Scale' }, { id: 'arpeggio', label: 'Arpeggio' }, { id: 'thirds', label: 'Thirds' }], S.pattern, set('pattern'));
     fb.render(markers());
     fb.setActive(activeMidi);
-    choice($('#rail-label'), [{ id: 'name', label: 'Names' }, { id: 'finger', label: 'Fingers' }, { id: 'degree', label: 'Steps' }], S.labelMode, set('labelMode'));
-    choice($('#rail-range'), rangeOpts.map((o) => ({ id: o.id, label: o.label, title: o.title, disabled: !o.ok })), range, set('range'));
-    // Tapping a chord plays its arpeggio straight away, whatever was showing before.
-    choice($('#rail-chord'), chords.map((c) => ({ id: String(c.rootDegree), label: c.name, title: 'Arpeggio of ' + c.longName })),
-      S.pattern === 'arpeggio' ? String(S.chordDegree) : '', (id) => { S.chordDegree = Number(id); S.pattern = 'arpeggio'; Store.save(); render(); });
+    $('#dots-toggle').textContent = { name: 'Names', finger: 'Fingers', degree: 'Steps 1–7' }[S.labelMode] || 'Names';
+    renderRow2();
     if (changed || !staves.length) {
       hint(defaultHint());
       drawStaves();
       renderAbout();
     }
     choice($('#chips-rhythm'), Object.keys(RHYTHMS).map((id) => ({ id, label: RHYTHMS[id].label })), S.rhythm, set('rhythm'));
-    $('#rhythm-hint').textContent = ex.rhythm.hint;
+    const arpOpts = rangeOptions(lowestMidiOfDegree(key, S.chordDegree)).filter((o) => o.ok);
+    $('#arp-range-field').hidden = S.pattern !== 'arpeggio' || arpOpts.length < 2;
+    choice($('#chips-arp-range'), arpOpts.map((o) => ({ id: o.id, label: { oct1: arpOpts.length > 2 ? 'Low' : 'One octave', oct2: 'High', two: 'Both', full: 'All' }[o.id], title: o.title })), range, (id) => { S.arpRange = id; Store.save(); render(); });
+    $('#sw-alt').checked = !!S.showAlt;
     $('#play-opts-cap').textContent = ex.rhythm.short;
     choice($('#chips-bowing'), ex.rhythm.bowings, bowing, set('bowing'));
     const home = noteName(key.tonic);
@@ -153,7 +154,8 @@ const ScalesUI = (() => {
 
   function drawStaves() {
     const mini = $('#staff-mini');
-    staves = [renderStaff($('#staff'), key, ex), renderStaff(mini, key, ex, { compact: true, scale: 0.78, minWidth: mini.clientWidth - 10 })];
+    const bow = ex.bowing.groups.some((g) => g > 1) || !!ex.bowing.lead;
+    staves = [renderStaff($('#staff'), key, ex, { bow: true }), renderStaff(mini, key, ex, { compact: true, bow, scale: 0.78, minWidth: mini.clientWidth - 10 })];
     staves.forEach((s) => s.setActive(activeIdx));
   }
 
@@ -178,6 +180,25 @@ const ScalesUI = (() => {
     Transport.st.clickOn = S.clickOn;
     Transport.start('exercise', ex);
   }
+  /* The second row: octave choices for a scale or thirds, chord choices for an arpeggio. Always the same height. */
+  function renderRow2() {
+    const host = $('#scales-row2');
+    let items, current, cap;
+    if (S.pattern === 'arpeggio') {
+      cap = 'Chord';
+      items = chords.map((c) => ({ id: String(c.rootDegree), label: c.name, title: 'Arpeggio of ' + c.longName }));
+      current = String(S.chordDegree);
+    } else {
+      cap = 'Octave';
+      const ok = rangeOpts.filter((o) => o.ok);
+      const two = ok.some((o) => o.id === 'two');
+      items = ok.map((o) => ({ id: o.id, label: { oct1: two ? 'Low' : 'One', oct2: 'High', two: 'Both', full: ok.length > 3 ? 'All' : 'All notes' }[o.id], title: o.title }));
+      current = range;
+    }
+    host.setAttribute('aria-label', cap);
+    host.innerHTML = '<span class="row2-cap">' + cap + '</span>' + items.map((it) => '<button type="button" data-id="' + it.id + '" aria-pressed="' + (it.id === current) + '" aria-label="' + esc(it.title) + '">' + esc(it.label) + '</button>').join('');
+  }
+
   function setDrawer(open) {
     $('#play-drawer').hidden = !open;
     $('#play-opts').setAttribute('aria-expanded', String(open));
@@ -203,6 +224,19 @@ const ScalesUI = (() => {
     const glyphSvg = (g) => '<svg viewBox="' + g.box[0] + ' ' + (-g.box[3]) + ' ' + (g.box[2] - g.box[0]) + ' ' + (g.box[3] - g.box[1]) + '" aria-hidden="true"><path d="' + g.d + '" transform="scale(1 -1)"/></svg>';
     $('#bowkey-down').innerHTML = glyphSvg(GLYPHS.downBow);
     $('#bowkey-up').innerHTML = glyphSvg(GLYPHS.upBow);
+    $('#scales-row2').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-id]');
+      if (!b) return;
+      if (S.pattern === 'arpeggio') S.chordDegree = Number(b.getAttribute('data-id')); else S.range = b.getAttribute('data-id');
+      Store.save(); render();
+    });
+    $('#dots-toggle').addEventListener('click', () => {
+      const order = ['name', 'finger', 'degree'];
+      S.labelMode = order[(order.indexOf(S.labelMode) + 1) % order.length];
+      Store.save(); render();
+    });
+    $('#sw-alt').addEventListener('change', (e) => { S.showAlt = e.target.checked; Store.save(); render(); });
+    $('#tempo-read').addEventListener('click', () => App.openMetro());
     $('#top-key').addEventListener('click', () => App.pickKey(S.keyId, (id) => { S.keyId = id; Store.save(); render(); EarUI.keyChanged(); }));
     $('#play-btn').addEventListener('click', togglePlay);
     $('#play-opts').addEventListener('click', () => setDrawer($('#play-drawer').hidden));

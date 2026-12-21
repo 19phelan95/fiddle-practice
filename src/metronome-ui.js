@@ -16,7 +16,7 @@ const MetronomeUI = (() => {
       if (running()) Transport.st.meter = meterOf(type());
       render();
     });
-    $('#m-hint').textContent = t.sig + ' time. ' + t.hint;
+    $('#m-hint').textContent = t.sig + ' · ' + t.hint.split('. ').slice(1).join('. ');
     $('#m-sub').checked = S.subOn && t.sub > 1;
     $('#m-sub').disabled = t.sub < 2;
     if (!running()) beatDots($('#m-dots'), t.beats, -1);
@@ -45,16 +45,15 @@ const MetronomeUI = (() => {
   function init() {
     holdRepeat($('#m-minus'), () => Transport.setBpm(Transport.st.bpm - 1));
     holdRepeat($('#m-plus'), () => Transport.setBpm(Transport.st.bpm + 1));
-    $('#m-slider').addEventListener('input', (e) => Transport.setBpm(Number(e.target.value)));
     $('#m-start').addEventListener('click', toggle);
     $('#m-tap').addEventListener('click', tap);
     $('#m-sub').addEventListener('change', (e) => { S.subOn = e.target.checked; Transport.st.subOn = S.subOn; Store.save(); });
-    Transport.on('tempo', (bpm) => { $('#m-bpm').textContent = bpm; $('#m-slider').value = bpm; });
+    Transport.on('tempo', (bpm) => { $('#m-bpm').textContent = bpm; });
     Transport.on('beat', (e) => { if (Transport.st.mode === 'metronome') beatDots($('#m-dots'), Transport.st.meter.beats, e.beatInBar); });
     Transport.on('state', () => {
       const on = running();
       $('#m-start').classList.toggle('playing', on);
-      $('#m-start-text').textContent = on ? 'Stop' : 'Start';
+      $('#m-start-text').textContent = on ? 'Stop click' : 'Start click';
       if (!on) beatDots($('#m-dots'), type().beats, -1);
     });
     render();
