@@ -136,7 +136,13 @@ const App = (() => {
 
   function init() {
     ['pointerdown', 'touchend', 'click'].forEach((ev) => document.addEventListener(ev, () => { Sound.ensure(); }, { passive: true }));
-    document.addEventListener('visibilitychange', () => { if (document.hidden) Transport.stop(); else refreshWake(); });
+    // Wake the sound system on the first touch anywhere, with one silent sample, so the first real note starts at once.
+    const warm = () => {
+      const c = Sound.ensure();
+      if (c) { try { const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, c.sampleRate); s.connect(c.destination); s.start(0); } catch (e) { /* fine */ } }
+    };
+    document.addEventListener('pointerdown', warm, { once: true, capture: true, passive: true });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { Transport.stop(); TunerUI.stop(); if (Listen.active) Listen.stop(); } else refreshWake(); });
     Transport.st.bpm = S.bpm || 72;
     Transport.on('tempo', (bpm) => { S.bpm = bpm; Store.save(); topPill(); });
     Transport.on('state', () => { topPill(); refreshWake(); });

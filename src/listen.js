@@ -32,7 +32,7 @@ const Listen = (() => {
     buf = new Float32Array(analyser.fftSize);
     windows = []; results = [];
     active = true;
-    timer = setInterval(sample, 30);
+    timer = setInterval(sample, 20);
     return { ok: true };
   }
 
@@ -85,6 +85,17 @@ const Listen = (() => {
     const r = detectPitch(buf, c.sampleRate, 170, 1100);
     if (!r || r.clarity < 0.85) return;
     open.forEach((w) => w.cents.push(1200 * Math.log2(r.freq / Sound.freq(w.midi))));
+    // Judge a note as soon as it has settled (six steady readings), instead of waiting for it to end.
+    const settled = open.filter((w) => {
+      const k = w.cents.length;
+      if (k < 6) return false;
+      const last = w.cents.slice(-5);
+      return Math.max(...last) - Math.min(...last) < 15;
+    });
+    if (settled.length) {
+      windows = windows.filter((w) => !settled.includes(w));
+      settled.forEach(finish);
+    }
   }
 
   /* Plain-words summary of a pass: how many in tune and which notes drift. */

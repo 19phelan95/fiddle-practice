@@ -19,29 +19,30 @@ const TunerUI = (() => {
     $('#t-needle').style.transform = '';
     $$('#t-strings span, #t-refs button').forEach((s) => s.classList.remove('on'));
     status(listening
-      ? (S.tunerMode === 'strings' ? 'Listening. Bow one open string, long and steady.' : 'Listening. Play any note, long and steady.')
-      : 'Press Listen and bow one string. Or tap G, D, A or E to hear that note.');
+      ? (S.tunerMode === 'strings' ? 'Listening. Bow a string, play a note or sing.' : 'Listening. Play any note, long and steady.')
+      : 'Press Listen, then bow a string, play a note or sing. Tap G, D, A or E to hear a string.');
   }
 
   function show(f) {
     const mf = 69 + 12 * Math.log2(f / Sound.a4);
     $('#t-note').classList.remove('idle');
     let target, label, extra = '';
-    const strings = S.tunerMode === 'strings';
+    // Like a chromatic tuner: any pitch shows its nearest note. Near an open string (within 70 cents) it becomes
+    // that string, lights its button and gives tighten/loosen advice.
+    let si = -1;
+    STRINGS.forEach((s, i) => { if (Math.abs(mf - s.midi) <= 0.7 && (si < 0 || Math.abs(mf - s.midi) < Math.abs(mf - STRINGS[si].midi))) si = i; });
+    const strings = si >= 0;
+    $$('#t-refs button').forEach((b, i) => b.classList.toggle('on', i === si));
     if (strings) {
-      let si = 0;
-      STRINGS.forEach((s, i) => { if (Math.abs(mf - s.midi) < Math.abs(mf - STRINGS[si].midi)) si = i; });
       target = STRINGS[si].midi;
       label = STRINGS[si].name;
-      $$('#t-strings span').forEach((s, i) => s.classList.toggle('on', i === si));
-      $$('#t-refs button').forEach((b, i) => b.classList.toggle('on', i === si));
       $('#t-note').innerHTML = esc(label) + '<small>string</small>';
     } else {
       target = Math.round(mf);
       const n = anyNoteFromMidi(ScalesUI.key, target);
       label = n.name;
-      if (target >= LOW_MIDI && target <= HIGH_MIDI) extra = ' ' + n.name + ' is ' + fingerText(positionsFor(n)[0]) + '.';
-      $('#t-note').textContent = label;
+      if (target >= LOW_MIDI && target <= HIGH_MIDI && positionsFor(n).length) extra = ' On the fiddle, ' + n.name + ' is ' + fingerText(positionsFor(n)[0]) + '.';
+      $('#t-note').innerHTML = esc(label) + '<small>' + (Math.floor(target / 12) - 1) + '</small>';
     }
     const raw = (mf - target) * 100;
     // Same note: glide quickly towards the new reading. New note: jump straight there.
@@ -63,7 +64,7 @@ const TunerUI = (() => {
         ? (far ? 'Much too low. Tighten the ' + label + ' string.' : 'A little flat. Tighten it slightly.')
         : (far ? 'Much too high. Loosen the ' + label + ' string.' : 'A little sharp. Loosen it slightly.');
     } else {
-      text = cents < 0 ? 'A little flat. Lean the finger towards the bridge.' : 'A little sharp. Lean the finger back towards the scroll.';
+      text = cents < 0 ? 'A little flat.' : 'A little sharp.';
     }
     status(text + extra, good);
   }
@@ -71,9 +72,9 @@ const TunerUI = (() => {
   function sample() {
     if (!analyser) return;
     analyser.getFloatTimeDomainData(buf);
-    const r = detectPitch(buf, Sound.ctx.sampleRate);
+    const r = detectPitch(buf, Sound.ctx.sampleRate, 65, 1400);   // low enough for a man's singing voice
     const now = performance.now();
-    if (r && r.clarity > 0.85 && r.freq > 180 && r.freq < 2700) {
+    if (r && r.clarity > 0.8 && r.freq > 65 && r.freq < 1400) {
       // Drop a single reading that jumps an octave or more away (a bow change or a harmonic), unless it repeats.
       const prev = hist[hist.length - 1];
       hist.push(r.freq);
@@ -86,9 +87,10 @@ const TunerUI = (() => {
       idle();
     }
   }
-  function loop() {
+  let lastSample = 0;
+  function loop(ts) {
     if (!listening) return;
-    sample();
+    if (!ts || ts - lastSample >= 24) { lastSample = ts || 0; sample(); }   // up to ~40 readings a second
     timer = requestAnimationFrame(loop);
   }
 
