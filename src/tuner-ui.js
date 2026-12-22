@@ -19,8 +19,8 @@ const TunerUI = (() => {
     $('#t-needle').style.transform = '';
     $$('#t-strings span, #t-refs button').forEach((s) => s.classList.remove('on'));
     status(listening
-      ? (S.tunerMode === 'strings' ? 'Listening. Bow a string, play a note or sing.' : 'Listening. Play any note, long and steady.')
-      : 'Press Listen, then bow a string, play a note or sing. Tap G, D, A or E to hear a string.');
+      ? (S.tunerMode === 'strings' ? 'Listening…' : 'Listening. Play any note, long and steady.')
+      : 'Press Listen, then play or sing');
   }
 
   function show(f) {

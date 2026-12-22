@@ -65,7 +65,10 @@ with sync_playwright() as p:
         errors.append("scales: unexpected stave marks " + marks)
     # --- Tunes: loop bar 2 of the rhythm study
     pg.click(".tabs button[data-tab=tunes]"); pg.wait_for_timeout(200)
-    pg.click("#top-tune"); pg.locator("#tune-list .open").nth(0).click(); pg.wait_for_timeout(200)
+    # a short two-bar study of its own, so the run-through below finishes quickly
+    pg.click("#pg-view"); pg.click("#pg-add")
+    pg.fill("#imp-abc", 'X:1\nT:PulseGrid Rhythm Study\nR:reel\nM:4/4\nL:1/16\nK:D\n| "D"DEFG A2F2 "G"GABA F2E2 | "D"D2F2 GFED "A7"E2G2 "D"D4 ||')
+    pg.click("#imp-save"); pg.wait_for_timeout(200)
     ids_bar2 = pg.evaluate("(() => { const t = document.querySelectorAll('#pg-score .pg-ev'); return [...t].map(g => g.getAttribute('data-id')); })()")
     pg.click("#pg-loopbtn")
     print("loop prompt:", pg.inner_text("#pg-now"))

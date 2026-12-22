@@ -48,7 +48,7 @@ const Store = (() => {
       rhythm: 'slow', bowing: 'single', loop: true, clickOn: true, drone: 'off',
       bpm: 72, tuneType: 'reel', subOn: true,
       vol: { click: 0.8, notes: 0.8, drone: 0.5 }, a4: 440,
-      earLevel: 'five', earLabel: 'name', tunerMode: 'strings', tab: 'scales',
+      earLevel: 'five', earCount: 2, earLabel: 'name', tunerMode: 'strings', tab: 'scales',
     },
     routine: [
       { id: 'r1', text: 'Tune up' },

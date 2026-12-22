@@ -535,3 +535,37 @@ body{font-size:18px}
 
 /* Live tuner: no CSS easing on the needle (the code glides it every frame), moved on the GPU */
 .t-needle{transition:background .12s,opacity .12s;will-change:transform}
+
+/* Ear training: big answer buttons in the first row, progress in the second */
+.ear-answers{flex:none;height:50px;display:flex;gap:6px}
+.ear-answers button{flex:1 1 0;min-width:0;border:0;border-radius:12px;background:var(--card);box-shadow:0 1px 2px rgba(20,40,30,.08),0 2px 6px rgba(20,40,30,.06);font:700 20px var(--display);color:var(--ink);padding:0;display:flex;align-items:center;justify-content:center;gap:1px}
+.ear-answers button small{font:700 11px var(--body);color:var(--muted);align-self:flex-start;margin-top:9px}
+.ear-answers button.home{box-shadow:inset 0 0 0 2px var(--fb-tonic)}
+.ear-answers button.good{background:var(--good);color:#fff}
+.ear-answers button.good small{color:#fff}
+.ear-answers button.bad{background:var(--bad);color:#fff;opacity:.85}
+.ear-answers button:disabled{opacity:.35}
+.ear-answers button:active{transform:translateY(1px)}
+.ear-progress{justify-content:space-between;gap:10px}
+.ear-stage{font-size:16px;font-weight:650;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ear-stage b{color:var(--ink)}
+.ear-pips{display:flex;gap:5px;margin-left:auto;flex:none}
+.ear-pips i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.ear-pips i.on{background:var(--good)}
+.ear-step{flex:none;width:44px;height:40px;border-radius:12px;border:0;background:var(--chip);font-size:22px;font-weight:500;line-height:1}
+.ear-msg.good{color:var(--good);font-weight:700}
+.ear-msg.bad{color:var(--bad);font-weight:700}
+.bar-ear{grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr))}
+@media (min-width:760px){.bar-ear{grid-template-columns:220px repeat(2,170px)}}
+
+/* Tune library: search, type filter, grouped list */
+.tune-search{width:100%;height:48px;border-radius:12px;border:0;background:var(--chip);padding:0 14px;font-size:17px;-webkit-appearance:none;appearance:none}
+.tune-filter{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tunelist .tl-group{font-weight:700;font-size:14px;color:var(--muted);padding:14px 2px 4px;border:0;text-transform:uppercase;letter-spacing:.04em;background:none}
+.tunelist .tl-group small{font-weight:600;margin-left:4px}
+
+.row2>.ear-step{flex:none;width:48px;height:40px;font-size:22px;font-weight:500;background:var(--chip);color:var(--ink)}
+.row2>.ear-step:disabled{display:block;opacity:.3}
+#tune-search.tune-search{display:block;height:48px;min-height:48px;padding:0 14px;font-size:17px;border-radius:12px;border:0;background:var(--chip);margin-bottom:2px}
+.tunelist .del{background:none;border:0;color:var(--muted);font-weight:600;font-size:14px;box-shadow:none}
+.tunelist .del:active{color:var(--bad)}

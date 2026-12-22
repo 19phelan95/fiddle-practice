@@ -255,7 +255,7 @@ const ABC = (() => {
           i += m[0].length; continue;
         }
         if (c === '|' || c === ':' || (c === '[' && s[i + 1] === '|') || (c === ']' && s[i - 1] !== undefined)) {
-          let j = i; while (j < s.length && '|:[]'.includes(s[j]) && !(s[j] === '[' && /\d|[A-Za-z]:/.test(s[j + 1] || ''))) j++;
+          let j = i; while (j < s.length && '|:[]'.includes(s[j]) && !(s[j] === '[' && s[j + 1] !== '|')) j++;   // a '[' after a bar line starts an ending, an inline field or a double stop
           const tok = s.slice(i, j);
           i = j;
           const endNum = /^(\d[\d,\-]*)/.exec(s.slice(i));
@@ -288,7 +288,7 @@ const ABC = (() => {
           }
           const d2 = readDuration(s, i); i += d2.len;
           if (best) {
-            warn('Double stop [' + inner + ']: only the top note is shown.');
+            warn('Double stop [' + inner + ']: only the top note is shown.', 'info');
             addEvent({ kind: 'note', pitch: best, dur: RR.mul(RR.mul(unit, bestDur), d2.mult) });
           }
           continue;
@@ -324,7 +324,17 @@ const ABC = (() => {
     if (cur.events.length) closeMeasure('|]');
     if (tieOpen) warn('A tie at the end has no note to join.');
 
-    // Classify and check bar lengths
+    // Classify and check bar lengths.
+    // Old books (O'Neill's) split a bar around a repeat: "... d2 :| |: a | ..." – the short bar before the repeat
+    // and the pickup after it add up to one bar. Mark that pickup so neither is reported as a mistake.
+    measures.forEach((m) => { m.Q = barLength(m.meter); });
+    const pickups = [];
+    measures.forEach((m, idx) => {
+      const nx = measures[idx + 1];
+      if (idx > 0 && nx && RR.cmp(m.dur, m.Q) < 0 && RR.cmp(nx.dur, nx.Q) < 0 && RR.eq(RR.add(m.dur, nx.dur), m.Q) && !m.midPickup) {
+        nx.midPickup = true; pickups.push(nx.dur);
+      }
+    });
     measures.forEach((m, idx) => {
       m.Q = barLength(m.meter);
       const c = RR.cmp(m.dur, m.Q);
@@ -336,13 +346,14 @@ const ABC = (() => {
           m.short = true;
           const pick = measures[0].pickup ? measures[0].dur : RR.ZERO;
           const before = measures[idx + 1];
-          const completesPickup = RR.eq(RR.add(m.dur, pick), m.Q);
-          if (!completesPickup && !(before && before.pickupLike)) warnings.push({ bar: idx, msg: 'Bar ' + (idx + 1) + ' is short by ' + RR.str(RR.sub(m.Q, m.dur)) + ' of a beat.', severity: 'warning' });
+          const completesPickup = RR.eq(RR.add(m.dur, pick), m.Q) || pickups.some((pk) => RR.eq(RR.add(m.dur, pk), m.Q));
+          if (m.midPickup) m.pickup = true;
+          else if (!completesPickup && !(before && before.pickupLike)) warnings.push({ bar: idx, msg: 'Bar ' + (idx + 1) + ' is short by ' + RR.str(RR.sub(m.Q, m.dur)) + ' of a beat.', severity: 'warning' });
         }
       }
     });
     let n = measures[0] && measures[0].pickup ? 0 : 1;
-    measures.forEach((m) => { m.number = n++; });
+    measures.forEach((m) => { m.number = m.midPickup ? n : n++; });
     // the bar numbers on warnings so far are raw indexes; restate them as written bar numbers
     warnings.forEach((w) => { if (typeof w.bar === 'number' && measures[w.bar]) w.barNumber = measures[w.bar].number; });
 

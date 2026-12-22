@@ -552,6 +552,40 @@ body{font-size:18px}
 /* Live tuner: no CSS easing on the needle (the code glides it every frame), moved on the GPU */
 .t-needle{transition:background .12s,opacity .12s;will-change:transform}
 
+/* Ear training: big answer buttons in the first row, progress in the second */
+.ear-answers{flex:none;height:50px;display:flex;gap:6px}
+.ear-answers button{flex:1 1 0;min-width:0;border:0;border-radius:12px;background:var(--card);box-shadow:0 1px 2px rgba(20,40,30,.08),0 2px 6px rgba(20,40,30,.06);font:700 20px var(--display);color:var(--ink);padding:0;display:flex;align-items:center;justify-content:center;gap:1px}
+.ear-answers button small{font:700 11px var(--body);color:var(--muted);align-self:flex-start;margin-top:9px}
+.ear-answers button.home{box-shadow:inset 0 0 0 2px var(--fb-tonic)}
+.ear-answers button.good{background:var(--good);color:#fff}
+.ear-answers button.good small{color:#fff}
+.ear-answers button.bad{background:var(--bad);color:#fff;opacity:.85}
+.ear-answers button:disabled{opacity:.35}
+.ear-answers button:active{transform:translateY(1px)}
+.ear-progress{justify-content:space-between;gap:10px}
+.ear-stage{font-size:16px;font-weight:650;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ear-stage b{color:var(--ink)}
+.ear-pips{display:flex;gap:5px;margin-left:auto;flex:none}
+.ear-pips i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.ear-pips i.on{background:var(--good)}
+.ear-step{flex:none;width:44px;height:40px;border-radius:12px;border:0;background:var(--chip);font-size:22px;font-weight:500;line-height:1}
+.ear-msg.good{color:var(--good);font-weight:700}
+.ear-msg.bad{color:var(--bad);font-weight:700}
+.bar-ear{grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr))}
+@media (min-width:760px){.bar-ear{grid-template-columns:220px repeat(2,170px)}}
+
+/* Tune library: search, type filter, grouped list */
+.tune-search{width:100%;height:48px;border-radius:12px;border:0;background:var(--chip);padding:0 14px;font-size:17px;-webkit-appearance:none;appearance:none}
+.tune-filter{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tunelist .tl-group{font-weight:700;font-size:14px;color:var(--muted);padding:14px 2px 4px;border:0;text-transform:uppercase;letter-spacing:.04em;background:none}
+.tunelist .tl-group small{font-weight:600;margin-left:4px}
+
+.row2>.ear-step{flex:none;width:48px;height:40px;font-size:22px;font-weight:500;background:var(--chip);color:var(--ink)}
+.row2>.ear-step:disabled{display:block;opacity:.3}
+#tune-search.tune-search{display:block;height:48px;min-height:48px;padding:0 14px;font-size:17px;border-radius:12px;border:0;background:var(--chip);margin-bottom:2px}
+.tunelist .del{background:none;border:0;color:var(--muted);font-weight:600;font-size:14px;box-shadow:none}
+.tunelist .del:active{color:var(--bad)}
+
 </style>
 </head>
 <body data-tab="scales">
@@ -667,8 +701,8 @@ body{font-size:18px}
     <section id="view-ear" class="view fit" aria-label="Ear training" hidden>
       <div class="two-col">
         <div class="col-board">
-          <div class="seg" id="ear-levels" role="group" aria-label="Which notes can come up"></div>
-          <div class="row2 scoreline" aria-live="polite"><span id="ear-score-line">Right first time <b id="ear-score">0 of 0</b></span><span class="ear-run">Run <b id="ear-streak">0</b> <small>best <span id="ear-best">0</span></small></span></div>
+          <div class="ear-answers" id="ear-answers" role="group" aria-label="Which note was it?"></div>
+          <div class="row2 ear-progress"><span class="ear-stage" id="ear-stage" aria-live="polite"></span><span class="ear-pips" id="ear-pips" aria-hidden="true"></span><button type="button" id="ear-fewer" class="ear-step" aria-label="Fewer notes">&minus;</button><button type="button" id="ear-more" class="ear-step" aria-label="More notes">+</button></div>
           <div class="board-row"><div class="board-wrap"><svg id="ear-fb" class="fb" role="group" aria-label="Fingerboard: tap the note you heard"></svg></div></div>
           <div class="strip">
             <div class="strip-line"><p class="strip-hint ear-msg" id="ear-msg" aria-live="polite"></p><button type="button" id="ear-dots" class="mini-toggle" aria-label="What the dots show"></button></div>
@@ -676,14 +710,13 @@ body{font-size:18px}
           </div>
         </div>
         <div class="col-side">
-          <div class="card"><h2>How it works</h2><p>Tap New note. You hear the home note of the key first, then a mystery note. Tap the dot you think it was.</p></div>
+          <div class="card"><h2>How it works</h2><p>Press Start. You hear the home note, then a mystery note. Tap the note you think it was. Get five right in a row and a new note is added.</p></div>
         </div>
       </div>
-      <div class="bar bar-4 bar-ear">
-        <button type="button" id="ear-new" class="primary">New note</button>
-        <button type="button" id="ear-again" class="ghost">Again</button>
-        <button type="button" id="ear-home" class="ghost" aria-label="Play the home note">Home</button>
-        <button type="button" id="ear-show" class="ghost" aria-label="Show me the answer">Answer</button>
+      <div class="bar bar-ear">
+        <button type="button" id="ear-new" class="primary">Start</button>
+        <button type="button" id="ear-home" class="ghost" aria-label="Play the home note">Home note</button>
+        <button type="button" id="ear-show" class="ghost" aria-label="Show me the answer">Show me</button>
       </div>
     </section>
 
@@ -783,7 +816,7 @@ body{font-size:18px}
         <h3>Microphone</h3>
         <p class="hint" id="mic-state">Checking…</p>
       </div>
-      <p class="fine">Version <span id="app-version">2026.12.22-8764675</span>. Works without the internet; nothing leaves this device unless you read a photo with Claude. Music symbols from the Bravura font, SIL Open Font License.</p>
+      <p class="fine">Version <span id="app-version">2026.12.22-a3504ca</span>. Works without the internet; nothing leaves this device unless you read a photo with Claude. Music symbols from the Bravura font, SIL Open Font License. Built-in tunes from Francis O’Neill’s <i>The Dance Music of Ireland</i> (1907), ABC transcriptions by Frank Nordberg.</p>
     </div>
   </div>
 </div>
@@ -791,9 +824,12 @@ body{font-size:18px}
 <!-- Tune library -->
 <div class="sheet" id="sheet-tunes" role="dialog" aria-modal="true" aria-labelledby="sheet-tunes-title" hidden>
   <div class="sheet-panel">
-    <div class="sheet-head"><h2 id="sheet-tunes-title">Your tunes</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-head"><h2 id="sheet-tunes-title">Tunes</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="sheet-body">
+      <input type="search" id="tune-search" class="tune-search" placeholder="Find a tune" aria-label="Find a tune by name" autocomplete="off">
+      <div class="grid tune-filter" id="tune-filter" role="group" aria-label="Which tunes"></div>
       <ul class="tunelist" id="tune-list"></ul>
+      <button type="button" id="tunes-unhide" class="link" hidden></button>
       <button type="button" id="tunes-add" class="primary">Add a tune: photo or ABC</button>
     </div>
   </div>
@@ -1812,7 +1848,7 @@ const Store = (() => {
       rhythm: 'slow', bowing: 'single', loop: true, clickOn: true, drone: 'off',
       bpm: 72, tuneType: 'reel', subOn: true,
       vol: { click: 0.8, notes: 0.8, drone: 0.5 }, a4: 440,
-      earLevel: 'five', earLabel: 'name', tunerMode: 'strings', tab: 'scales',
+      earLevel: 'five', earCount: 2, earLabel: 'name', tunerMode: 'strings', tab: 'scales',
     },
     routine: [
       { id: 'r1', text: 'Tune up' },
@@ -2418,8 +2454,8 @@ const TunerUI = (() => {
     $('#t-needle').style.transform = '';
     $$('#t-strings span, #t-refs button').forEach((s) => s.classList.remove('on'));
     status(listening
-      ? (S.tunerMode === 'strings' ? 'Listening. Bow a string, play a note or sing.' : 'Listening. Play any note, long and steady.')
-      : 'Press Listen, then bow a string, play a note or sing. Tap G, D, A or E to hear a string.');
+      ? (S.tunerMode === 'strings' ? 'Listening…' : 'Listening. Play any note, long and steady.')
+      : 'Press Listen, then play or sing');
   }
 
   function show(f) {
@@ -2585,32 +2621,50 @@ const TunerUI = (() => {
 })();
 
 'use strict';
-/* Ear training: hear the home note, then a mystery note, and tap the mystery note on the fingerboard. */
+/* Ear training, made easy: the home note, then a mystery note. Answer with the big note buttons (or the
+   fingerboard). It starts with just two notes and adds one after every five right in a row. After a right
+   answer the next note plays by itself, so one button (Start, then Again, then Next) is all he needs. */
 
 const EarUI = (() => {
   const S = Store.data.settings;
-  const LEVELS = [{ id: 'five', label: 'First five' }, { id: 'octave', label: 'One octave' }, { id: 'all', label: 'All notes' }];
+  // The order notes join in: home, 5th, 3rd, 2nd, 4th, 6th, 7th, then the octave above. Easy to hear apart first.
+  const ORDER = [0, 4, 2, 1, 3, 5, 6, 7];
+  const MIN = 2, MAX = ORDER.length, TO_LEVEL_UP = 5;
   const LABELS = [{ id: 'name', label: 'Names' }, { id: 'finger', label: 'Fingers' }, { id: 'none', label: 'Blank' }];
-  const INTRO = 'Tap New note to hear a mystery note';
-  let fb, key, pool = [], home = 62, target = null, lastTarget = null, tries = 0, answered = true;
-  let asked = 0, right = 0, streak = 0, replay = null, stave = null;
+  let fb, key, scale = [], pool = [], home = 62, target = null, lastTarget = null, tries = 0, answered = true;
+  let run = 0, started = false, timer = null, stave = null;
 
+  const count = () => Math.max(MIN, Math.min(MAX, S.earCount || MIN));
   function buildPool() {
     key = keyById(S.keyId);
     home = lowestMidiOfDegree(key, 0);
-    const all = allNotes(key);
-    pool = S.earLevel === 'all' ? all : all.filter((n) => n.midi >= home && n.midi <= home + (S.earLevel === 'octave' ? 12 : 7));
+    // one octave up from the home note: degrees 0..6 plus the octave
+    scale = allNotes(key).filter((n) => n.midi >= home && n.midi <= home + 12);
+    const want = new Set(ORDER.slice(0, count()));
+    pool = scale.filter((n, i) => want.has(n.midi === home + 12 ? 7 : n.degree) && !(n.midi === home + 12 && !want.has(7)));
   }
+  const isHigh = (n) => n.midi === home + 12;
   function msg(text, cls) {
     const el = $('#ear-msg');
     el.textContent = text;
     el.className = 'strip-hint ear-msg' + (cls ? ' ' + cls : '');
   }
-  function best() { return Store.data.ear.best[S.earLevel] || 0; }
-  function score() {
-    $('#ear-score').textContent = right + ' of ' + asked;
-    $('#ear-streak').textContent = streak;
-    $('#ear-best').textContent = best();
+  function bar() {
+    $('#ear-new').textContent = !started ? 'Start' : answered ? 'Next' : 'Again';
+  }
+  function progress() {
+    const added = ORDER.slice(0, count()).length;
+    $('#ear-stage').innerHTML = '<b>' + added + ' notes</b>' + (count() < MAX ? '' : ' · all of them');
+    $('#ear-pips').innerHTML = count() < MAX ? Array.from({ length: TO_LEVEL_UP }, (_, i) => '<i' + (i < run ? ' class="on"' : '') + '></i>').join('') : '';
+    $('#ear-pips').title = run + ' right in a row';
+    $('#ear-fewer').disabled = count() <= MIN;
+    $('#ear-more').disabled = count() >= MAX;
+  }
+
+  function answers() {
+    $('#ear-answers').innerHTML = pool.map((n) =>
+      '<button type="button" data-midi="' + n.midi + '"' + (n.degree === 0 && !isHigh(n) ? ' class="home"' : '') + ' aria-label="' + esc(n.name + (isHigh(n) ? ' high' : '')) + '">'
+      + esc(n.name) + (isHigh(n) ? '<small>hi</small>' : '') + '</button>').join('');
   }
 
   function render() {
@@ -2629,22 +2683,28 @@ const EarUI = (() => {
     }));
     const host = $('#ear-staff');
     stave = renderStaff(host, key, buildExercise(pool, 'slow', 'single'), { compact: true, plain: true, scale: 0.78, minWidth: host.clientWidth - 10 });
+    answers();
     if (target && answered) reveal();
-    choice($('#ear-levels'), LEVELS, S.earLevel, (id) => { S.earLevel = id; Store.save(); reset(); });
     $('#ear-dots').textContent = (LABELS.find((l) => l.id === S.earLabel) || LABELS[0]).label;
-    score();
+    progress(); bar();
   }
 
+  function mark(midi, cls) {
+    const b = $('#ear-answers button[data-midi="' + midi + '"]');
+    if (b) b.classList.add(cls);
+    if (cls === 'bad' && b) b.disabled = true;
+  }
   function reveal() {
     fb.flash(target.midi, 'good');
+    mark(target.midi, 'good');
     if (stave) stave.setActive(pool.findIndex((n) => n.midi === target.midi));
   }
 
   function reset() {
-    clearTimeout(replay);
-    target = null; answered = true; asked = 0; right = 0; streak = 0;
+    clearTimeout(timer);
+    target = null; answered = true; started = false; run = 0;
     if (fb) fb.clearFlash();
-    msg(INTRO);
+    msg('Press Start, then tap the note');
     render();
   }
 
@@ -2653,80 +2713,94 @@ const EarUI = (() => {
     if (!c || !target) return;
     Sound.stopNotes();
     let t = c.currentTime + 0.06;
-    if (withHome) { Sound.stroke([{ midi: home, time: t, dur: 0.7 }]); t += 1.0; }
+    if (withHome) { Sound.stroke([{ midi: home, time: t, dur: 0.6 }]); t += 0.85; }
     Sound.stroke([{ midi: target.midi, time: t, dur: 1.2 }]);
   }
 
   function next() {
-    clearTimeout(replay);
-    buildPool();
+    clearTimeout(timer);
+    buildPool(); answers();
     let n;
     do { n = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && n.midi === lastTarget);
-    target = n; lastTarget = n.midi; tries = 0; answered = false;
+    target = n; lastTarget = n.midi; tries = 0; answered = false; started = true;
     fb.clearFlash();
     if (stave) stave.setActive(null);
-    msg('Home note, then the mystery note');
+    msg('Which note is it?');
+    bar();
     playQuestion(true);
   }
 
-  function finish(text, cls) {
-    answered = true; asked++;
-    if (streak > best()) { Store.data.ear.best[S.earLevel] = streak; Store.save(); }
-    msg(text, cls);
-    score();
+  function levelUp() {
+    if (count() >= MAX) return false;
+    S.earCount = count() + 1; run = 0; Store.save();
+    buildPool();
+    const added = pool.find((n) => (isHigh(n) ? 7 : n.degree) === ORDER[count() - 1]);
+    render();
+    msg('Well done! Adding ' + (added ? added.name + (isHigh(added) ? ' (high)' : '') : 'a note'), 'good');
+    return true;
   }
 
-  function onTap(midi) {
-    const n = noteFromMidi(key, midi);
-    if (!n) return;
-    if (answered || !target || !pool.some((p) => p.midi === midi)) { Sound.tone(midi, 0.8); return; }
-    clearTimeout(replay);
+  function choose(midi) {
+    if (!started || answered || !target) { Sound.tone(midi, 0.8); return; }
+    if (!pool.some((p) => p.midi === midi)) { Sound.tone(midi, 0.6); return; }
+    const n = pool.find((p) => p.midi === midi);
+    clearTimeout(timer);
     tries++;
-    const where = n.name + ': ' + fingerShort(positionsFor(n)[0]);
     Sound.stopNotes();
     if (midi === target.midi) {
-      if (tries === 1) { right++; streak++; } else streak = 0;
-      Sound.tone(midi, 0.9);
+      answered = true;
+      run = tries === 1 ? run + 1 : 0;
+      if (run > (Store.data.ear.best['n' + count()] || 0)) { Store.data.ear.best['n' + count()] = run; Store.save(); }
+      Sound.tone(midi, 0.8);
       reveal();
-      finish((tries === 1 ? 'Yes, first time! ' : 'Yes. ') + where, 'good');
+      msg((tries === 1 ? 'Yes! ' : 'Yes. ') + target.name + (isHigh(target) ? ' (high)' : '') + ', ' + fingerShort(positionsFor(target)[0]), 'good');
+      progress(); bar();
+      timer = setTimeout(() => {
+        if (run >= TO_LEVEL_UP && levelUp()) { timer = setTimeout(next, 1600); return; }
+        next();
+      }, 1400);
       return;
     }
-    Sound.tone(midi, 0.6);
+    run = 0; progress();
+    Sound.tone(midi, 0.5);
     fb.flash(midi, 'bad', 900);
-    msg('Not ' + n.name + ', it is ' + (target.midi > midi ? 'higher' : 'lower') + '. Listen again.', 'bad');
-    replay = setTimeout(() => { if (!answered) playQuestion(false); }, 1000);
+    mark(midi, 'bad');
+    msg('Not ' + n.name + ', it is ' + (target.midi > midi ? 'higher' : 'lower'), 'bad');
+    timer = setTimeout(() => { if (!answered) playQuestion(false); }, 900);
   }
 
   function showMe() {
-    if (!target || answered) { msg('Tap New note first'); return; }
-    clearTimeout(replay);
-    streak = 0;
+    if (!started || !target || answered) { msg('Press Start first'); return; }
+    clearTimeout(timer);
+    answered = true; run = 0;
     reveal();
     Sound.stopNotes();
     Sound.tone(target.midi, 1);
-    finish('It was ' + target.name + ': ' + fingerShort(positionsFor(target)[0]), '');
+    msg('It was ' + target.name + (isHigh(target) ? ' (high)' : '') + ', ' + fingerShort(positionsFor(target)[0]) );
+    progress(); bar();
   }
 
+  function setCount(k) { S.earCount = k; run = 0; Store.save(); target = null; answered = true; clearTimeout(timer); fb.clearFlash(); render(); msg(started ? count() + ' notes now' : 'Press Start, then tap the note'); }
+
   function init() {
-    fb = createFingerboard($('#ear-fb'), onTap);
-    $('#ear-new').addEventListener('click', next);
-    $('#ear-again').addEventListener('click', () => {
-      if (target && !answered) playQuestion(false);
-      else if (target) Sound.tone(target.midi, 1);
-      else msg('Tap New note first');
-    });
+    if (S.earCount == null) S.earCount = MIN;
+    fb = createFingerboard($('#ear-fb'), choose);
+    $('#ear-answers').addEventListener('click', (e) => { const b = e.target.closest('button[data-midi]'); if (b && !b.disabled) choose(Number(b.dataset.midi)); });
+    $('#ear-new').addEventListener('click', () => { if (started && !answered) playQuestion(false); else next(); });
     $('#ear-dots').addEventListener('click', () => {
       const i = LABELS.findIndex((l) => l.id === S.earLabel);
       S.earLabel = LABELS[(i + 1) % LABELS.length].id; Store.save(); render();
-      if (target && answered) reveal();
     });
     $('#ear-home').addEventListener('click', () => Sound.tone(home, 1));
     $('#ear-show').addEventListener('click', showMe);
-    msg(INTRO);
+    $('#ear-fewer').addEventListener('click', () => setCount(count() - 1));
+    $('#ear-more').addEventListener('click', () => setCount(count() + 1));
+    msg('Press Start, then tap the note');
     render();
+    window.__fiddleTest = Object.assign(window.__fiddleTest || {}, { earTarget: () => (target && !answered ? target.midi : null) });
   }
 
-  return { init, keyChanged: reset, show: render, hide() { clearTimeout(replay); } };
+  return { init, keyChanged: reset, show: render, hide() { clearTimeout(timer); }, get _target() { return target && !answered ? target.midi : null; } };
 })();
 
 'use strict';
@@ -3203,7 +3277,7 @@ const ABC = (() => {
           i += m[0].length; continue;
         }
         if (c === '|' || c === ':' || (c === '[' && s[i + 1] === '|') || (c === ']' && s[i - 1] !== undefined)) {
-          let j = i; while (j < s.length && '|:[]'.includes(s[j]) && !(s[j] === '[' && /\d|[A-Za-z]:/.test(s[j + 1] || ''))) j++;
+          let j = i; while (j < s.length && '|:[]'.includes(s[j]) && !(s[j] === '[' && s[j + 1] !== '|')) j++;   // a '[' after a bar line starts an ending, an inline field or a double stop
           const tok = s.slice(i, j);
           i = j;
           const endNum = /^(\d[\d,\-]*)/.exec(s.slice(i));
@@ -3236,7 +3310,7 @@ const ABC = (() => {
           }
           const d2 = readDuration(s, i); i += d2.len;
           if (best) {
-            warn('Double stop [' + inner + ']: only the top note is shown.');
+            warn('Double stop [' + inner + ']: only the top note is shown.', 'info');
             addEvent({ kind: 'note', pitch: best, dur: RR.mul(RR.mul(unit, bestDur), d2.mult) });
           }
           continue;
@@ -3272,7 +3346,17 @@ const ABC = (() => {
     if (cur.events.length) closeMeasure('|]');
     if (tieOpen) warn('A tie at the end has no note to join.');
 
-    // Classify and check bar lengths
+    // Classify and check bar lengths.
+    // Old books (O'Neill's) split a bar around a repeat: "... d2 :| |: a | ..." – the short bar before the repeat
+    // and the pickup after it add up to one bar. Mark that pickup so neither is reported as a mistake.
+    measures.forEach((m) => { m.Q = barLength(m.meter); });
+    const pickups = [];
+    measures.forEach((m, idx) => {
+      const nx = measures[idx + 1];
+      if (idx > 0 && nx && RR.cmp(m.dur, m.Q) < 0 && RR.cmp(nx.dur, nx.Q) < 0 && RR.eq(RR.add(m.dur, nx.dur), m.Q) && !m.midPickup) {
+        nx.midPickup = true; pickups.push(nx.dur);
+      }
+    });
     measures.forEach((m, idx) => {
       m.Q = barLength(m.meter);
       const c = RR.cmp(m.dur, m.Q);
@@ -3284,13 +3368,14 @@ const ABC = (() => {
           m.short = true;
           const pick = measures[0].pickup ? measures[0].dur : RR.ZERO;
           const before = measures[idx + 1];
-          const completesPickup = RR.eq(RR.add(m.dur, pick), m.Q);
-          if (!completesPickup && !(before && before.pickupLike)) warnings.push({ bar: idx, msg: 'Bar ' + (idx + 1) + ' is short by ' + RR.str(RR.sub(m.Q, m.dur)) + ' of a beat.', severity: 'warning' });
+          const completesPickup = RR.eq(RR.add(m.dur, pick), m.Q) || pickups.some((pk) => RR.eq(RR.add(m.dur, pk), m.Q));
+          if (m.midPickup) m.pickup = true;
+          else if (!completesPickup && !(before && before.pickupLike)) warnings.push({ bar: idx, msg: 'Bar ' + (idx + 1) + ' is short by ' + RR.str(RR.sub(m.Q, m.dur)) + ' of a beat.', severity: 'warning' });
         }
       }
     });
     let n = measures[0] && measures[0].pickup ? 0 : 1;
-    measures.forEach((m) => { m.number = n++; });
+    measures.forEach((m) => { m.number = m.midPickup ? n : n++; });
     // the bar numbers on warnings so far are raw indexes; restate them as written bar numbers
     warnings.forEach((w) => { if (typeof w.bar === 'number' && measures[w.bar]) w.barNumber = measures[w.bar].number; });
 
@@ -3373,11 +3458,11 @@ const PulseGrid = (() => {
     const Qmax = Math.max(...tune.measures.map((m) => RR.num(m.Q)), 1);
     const G1 = headerWidth(tune, true) + 10, G = headerWidth(tune, false) + 10;   // room for a repeat sign after the header
     const usable = W - margin * 2 - G1 - 4;
-    // On a narrow screen let the closest notes come down to 15px apart so one whole bar still fits; never closer.
+    // On a narrow screen let the closest notes come down to 12px apart so one whole bar still fits (quick triplets in hornpipes); never closer.
     const m0 = tune.measures[0];
     const pick = m0 && m0.pickup ? RR.num(m0.dur) : 0;   // the first line also carries the pickup
     let spacing = MIN_SPACING;
-    if ((spacing / gap) * (Qmax + pick) > usable) spacing = Math.max(15, usable * gap / (Qmax + pick));
+    if ((spacing / gap) * (Qmax + pick) > usable) spacing = Math.max(12, usable * gap / (Qmax + pick));
     const Smin = spacing / gap;
     let perLine = Math.max(1, Math.floor(usable / (Smin * Qmax)));
     if (opts.barsPerLine) perLine = Math.min(perLine, opts.barsPerLine);
@@ -3855,6 +3940,137 @@ const Reader = (() => {
 if (typeof module !== 'undefined') module.exports = { Reader };
 
 'use strict';
+/* Thirty well-known session tunes from Captain Francis O'Neill's "The Dance Music of Ireland" (Chicago, 1907),
+   a public-domain book. ABC transcriptions by Frank Nordberg (Musica Viva), as published in John Chambers'
+   O'Neill's collection at trillian.mit.edu. Only headers were tidied; one bar line missing in the book was added to
+   The woman of the house. These are O'Neill's 1907 settings, which can differ from how the tunes are played today. */
+
+const ONEILL_TUNES = [
+ {
+  "id": "oneill-203",
+  "abc": "X:1\nT:Haste to the wedding\nS:O'Neill's Dance Music of Ireland (1907) no. 203; ABC transcription by Frank Nordberg\nR:Double jig\nM:6/8\nL:1/8\nK:D\nA|AFA Agf|ede fdB|AFA AdF|EFE E2A|AFA Agf|ede fdB|A2g (f<a)f|ded d2:|\n|:a|afa afa|bgb bgb|afa agf|efe efg|a3 f3|ede fdB|A2 g (f<a)d|ded d2:|"
+ },
+ {
+  "id": "oneill-108",
+  "abc": "X:2\nT:The rakes of Kildare\nS:O'Neill's Dance Music of Ireland (1907) no. 108; ABC transcription by Frank Nordberg\nR:Double jig\nM:6/8\nL:1/8\nK:G\nD|D2 G {A}GFG|ABc d2e|=fef ded|cAG F2D|DGG {A}GFG|ABc d2e|=fed cA^F|G3 G2:||:d|{a}gfg def|gfg a2g|=fef ded|cAG F2d|{a}gfg def|gfg a2g|=fed cA^F|G3 G2:|"
+ },
+ {
+  "id": "oneill-68",
+  "abc": "X:3\nT:Out on the ocean\nS:O'Neill's Dance Music of Ireland (1907) no. 68; ABC transcription by Frank Nordberg\nR:Double jig\nM:6/8\nL:1/8\nK:G\ne|dcB {c}BAG|BdB A2B|GED G2A|{c}BAB GED|dcB {c}BAG|BdB A2B|GED G2A|{c}BGG G2:||:d|efe {f}edB|efe fdB|ded dBd|gfe dBA|{A}GFG {B}AGA|BcB B2A|GED G2A|{c}BGG G2:|"
+ },
+ {
+  "id": "oneill-291",
+  "abc": "X:4\nT:The Blarney pilgrim\nS:O'Neill's Dance Music of Ireland (1907) no. 291; ABC transcription by Frank Nordberg\nR:Double jig\nM:6/8\nL:1/8\nK:G\nDED DEG|A2G ABc|BAG AGE|GEA GED|DED DEG|A2G ABc|BAG AGE|GED D2 z:|\n||ded dBG|AGA BGE|ded dBG|AGA G3|Tg2e dBG|AGA BGE|B2G AGE|GAG G2 z:|\n||A2D B2D|A2D ABc|BAG AGE|GEA GED|A2D B2D|A2D ABc|BAG AGE|GED D2 z:|"
+ },
+ {
+  "id": "oneill-53",
+  "abc": "X:5\nT:Banish misfortune\nS:O'Neill's Dance Music of Ireland (1907) no. 53; ABC transcription by Frank Nordberg\nR:Double jig\nM:6/8\nL:1/8\nK:D\nA/G/|F2D DED|DEF GFG|A3 cAG|ABc (d/c/A)G|F2D DED|DEF GFG|AdA cde|d3 d2::d/e/|fdd dcd|dfa agf|e2c/c/ cBc|(e/d/)ef gfe|[1f2d/d/ dcd|dfa agf|(g/f/e)d cde|d3 d2:|[2 fga gab|afd ecA|fed cde|d3 d2||d/e/|(f/e/d).f (e/d/c).e|(d/c/A).B cAG|F2D DED|DEF GFG|(A/G/A).B cAG|AdB cde|fed cde|d3 d2:|"
+ },
+ {
+  "id": "oneill-52",
+  "abc": "X:6\nT:Tobin's favorite\nS:O'Neill's Dance Music of Ireland (1907) no. 52; ABC transcription by Frank Nordberg\nR:Double jig\nM:6/8\nL:1/8\nK:D\nA/F/|DFA dcd|ecA cde|fdf {a}gfg|ecA GFE|DFA dcd|ecA efg|(f/g/a)f gec|edcd2:||:d|dfa agf|(e/f/g)e efg|fdf {a}gfg|ecA GFE|DFA dcd|ecA efg|(f/g/a)f gec|edc d2:|"
+ },
+ {
+  "id": "oneill-18",
+  "abc": "X:7\nT:Saddle the pony\nS:O'Neill's Dance Music of Ireland (1907) no. 18; ABC transcription by Frank Nordberg\nR:Double jig\nM:6/8\nL:1/8\nK:Amix\ng|:fed cAA|eAA cBA|fed cAA|BGB dBG|fed cAA|cAA efg|f<af gfe|dBG Bcd:|\ncee dff|cee ecA|cee dff|dBG Bcd|cee dff|cAA efg|(f<a)f gfe|dBG Bcd:|"
+ },
+ {
+  "id": "oneill-218",
+  "abc": "X:8\nT:The Connachtman's rambles\nS:O'Neill's Dance Music of Ireland (1907) no. 218; ABC transcription by Frank Nordberg\nR:Double jig\nM:6/8\nL:1/8\nK:Bm\n(3B/A/G/|FAA dAA|MBAA dAG|FAA dfe|dBB {c}BAG|FAA dAA|MBAB def|gfe dfe|dBB B2:||:f|fbb faa|{g}fef def|fbb faa|fed e2e|fbb afe|dBc def|{a}gfe dfe|dBB B2:|"
+ },
+ {
+  "id": "oneill-240",
+  "abc": "X:9\nT:The lark in the morning\nS:O'Neill's Dance Music of Ireland (1907) no. 240; ABC transcription by Frank Nordberg\nR:Double jig\nM:6/8\nL:1/8\nK:Em\nB,|[B,2E2] c BGE|D2d AFD|[B,2E2]c BAF|GFE e2(e/f/|g)fe dcB|(A/B/A).G FED|EFG ABc|BGF E2:||:B|eBe (g<b).f|dAd (f<a).f|eBe (g<b).e|(f<a).f (g<b).e|(f<a).f gfe|(d{e/d/}cd) AFD|EFG ABc|BGF E2:|"
+ },
+ {
+  "id": "oneill-279",
+  "abc": "X:10\nT:The geese in the bogs\nS:O'Neill's Dance Music of Ireland (1907) no. 279; ABC transcription by Frank Nordberg\nR:Double jig\nM:6/8\nL:1/8\nK:D\nAdd fdB|AFA AFA|Add fdB|AFA TB2A|Add fdB|AFA DFA|gfe fdB|AFA BdB:|\n||AFE DFE|DFA BdB|AFD DFA|BGA BdB|AFE DFE|DFA Bgf|gfe fdB|[1AFA BdB:|[2AFA B2d|]"
+ },
+ {
+  "id": "oneill-434",
+  "abc": "X:11\nT:The kid on the mountain\nS:O'Neill's Dance Music of Ireland (1907) no. 434; ABC transcription by Frank Nordberg\nR:Hop, slip jig\nM:9/8\nL:1/8\nK:Em\nEFE FED G2F|EFE cBA BGE|EFE FED G2(G/A/)|BAG FAG FED::BGB AFA G2D|GAB dfe dBA|BGB AFA G2A|BAG FAG FED::gfe efe e2(e/f/)|gfg efg afd|gfe efe e2(g/a/)|bag fag fed:||:eBB e2f g2f|eBB efg afd|eBB e2f g2(g/a/)|bag fag fed::eBe dBA G2A|Bee dBA BGE|eBe dBA G2A|BAG FAG FED::B,EE eBG E2E|B,EE EFG AFD|B,EE eBG E2(G/A/)|BAGFAG FED:|"
+ },
+ {
+  "id": "oneill-448",
+  "abc": "X:12\nT:Drops of brandy\nS:O'Neill's Dance Music of Ireland (1907) no. 448; ABC transcription by Frank Nordberg\nR:Hop, Slip jig\nM:9/8\nL:1/8\nK:G\nded B(GB) BGB|ded BGB c2A| ded B(GB) BGB|cBc AFA c2A|ded B(GB) BGB|ded BGB (cB)A|ded Bcd (gd)B|cBc AFA (cB)A||||GBd g(dB) gdB|GBd gdB c2A|GBd g(dB) gdB|cBc AFA c2A|GBd g(dB) gdB|GBd gdB (cB)A|GBd gb(a g)dB|cBc AFA (cB)A|]"
+ },
+ {
+  "id": "oneill-423",
+  "abc": "X:13\nT:The boys of Ballysadare\nS:O'Neill's Dance Music of Ireland (1907) no. 423; ABC transcription by Frank Nordberg\nR:Hop, slip jig\nM:9/8\nL:1/8\nK:G\nD2G ({A}G2)A B2d|ege d2e g3|D2G ({A}G2)A d2B|ABA B2G E2G|D2G ({A}G2)A B2d|ege d2e g2a|b2a g2e d2B|ABA B2G E2G||d2d ({e}d2)B d2B|d2d e2f g3|B2d ({e}d2)B d2B|A2G B2G E2D|d2d ({e}d2)B d2B|d2d e2f g2a|b2a g2e d2B|ABA B2G E2G|]"
+ },
+ {
+  "id": "oneill-411",
+  "abc": "X:14\nT:The rocky road to Dublin\nS:O'Neill's Dance Music of Ireland (1907) no. 411; ABC transcription by Frank Nordberg\nR:Hop, slip jig\nM:9/8\nL:1/8\nK:D\nefe d2B A2A|E2A A2A Bcd|efe d2B A2c|B2A G2A Bcd:|e2a {b}a2f g2b|e2a {b2}a2A Bcd|e2a {b}a2f g2e|d2B G2A Bcd|e2a {b}a2f g2d|e2a {b}a2A Bcd|efg fga gfe|d2BG2A Bcd||ecA ecA A2a|ecA ecG Bcd|ecA ecA a2c|d2B G2A Bcd|ecA ecA A2a|ecA ecA Bcd|efg fga gfe|d2B G2A Bcd|]"
+ },
+ {
+  "id": "oneill-662",
+  "abc": "X:15\nT:Drowsy Maggie\nS:O'Neill's Dance Music of Ireland (1907) no. 662; ABC transcription by Frank Nordberg\nR:Reel\nM:C|\nL:1/8\nK:Em\nE2(BE dEBE)|E2(BE AFDF)|E2(BE dEBE)|(TBAB)^c dAFD|E2(BE dEBE)|E2(BE AFDF)|E2(BE dEBE)|(TBAB)^c dAFA||\nK: D\nd2(fd) c2(ec)|defg afge|d2(fd) c2(ec)|(TBAB)c dAFA|d2(fd) c2(ec)|defg afge|afge fdec|(TBAB)c dAFD|]"
+ },
+ {
+  "id": "oneill-728",
+  "abc": "X:16\nT:The merry blacksmith\nS:O'Neill's Dance Music of Ireland (1907) no. 728; ABC transcription by Frank Nordberg\nR:Reel\nM:C|\nL:1/8\nK:D\nA2|d3A (TBA)FA|ABdA TBAFA|ABde fded|Beed efge|d2dA TBAFA|ABdA TBAFA|ABdefdec|dBAF D2||(fg)|a2ag f2Tfe|d2({e}d)A TBAFA|ABde fded|Beed egfe|abag fgfe|d3A TBAFA|ABde fdec|dBAF D2|]"
+ },
+ {
+  "id": "oneill-655",
+  "abc": "X:17\nT:Miss McLeod's reel\nS:O'Neill's Dance Music of Ireland (1907) no. 655; ABC transcription by Frank Nordberg\nR:Reel\nM:C|\nL:1/8\nK:G\nBA|G2BG DGBG|B2BA BcBA|G2BG DGBG|A2AG AcBA|G2BG DGBG|B2BA B2d2|e3f edef|gedB AcBA||G2gf edeg|B2BA BcBA|G2gf edeg|a2ag ac'ba|g2gf edeg|BcBA B2d2|edcB cdef|gedB A2|]"
+ },
+ {
+  "id": "oneill-598",
+  "abc": "X:18\nT:The mason's apron\nS:O'Neill's Dance Music of Ireland (1907) no. 598; ABC transcription by Frank Nordberg\nR:Reel\nM:C|\nL:1/8\nK:A\n(ed)|c>A (3AAA ABAF|EFAc dcBA|d>B (3BBB BcBA|Bcde fefg|a>A (3AAA ABAF|EFAc dcBA|Bcde fefa|(3AAA cB A2||e2|cAeA fAeA|cAeA fedc|dBfB bBfB|defg afed|(3cBA eA fAeA|EFAc dcBA|Bcde fefa|(3AAA cB A2|]"
+ },
+ {
+  "id": "oneill-549",
+  "abc": "X:19\nT:The musical priest\nS:O'Neill's Dance Music of Ireland (1907) no. 549; ABC transcription by Frank Nordberg\nR:Reel\nM:C|\nL:1/8\nK:Bm\nBA|FBBA BABd|cBAf ecBA|FB ({c}B)A B2(Bd)|cBAc B2 H :|(Bc)|d2(dc) dfed|cAeg faec|d2(dc) defb|afec B2(Bc)|dcdc dfed|cAeg faec|dcBc defb|afec B2||(Bc)|d>B (3(BBB) bafb|afec ABce|d>B (3(BBB) bafb|afec B2(de)|fbbc' bafb|afec ABce|dcBc defb|afec dBcA \"_D.C.\" |]"
+ },
+ {
+  "id": "oneill-502",
+  "abc": "X:20\nT:Toss the feathers\nS:O'Neill's Dance Music of Ireland (1907) no. 502; ABC transcription by Frank Nordberg\nR:Reel\nM:C|\nL:1/8\nK:D\nD2(3FED AD (3FED|D2(GF) EFG2|[1 A2(AG) A2(Bc)|dfed ({d}c)AGE:|[2 A2 (de)f>d (3.d.d.d|cAGE D2 \"^1)\"z2||Ad({e}d)c d2(cd)|e>d (3.d.d.d eddc|eaag eaag|e>d (3.d.d.d (ed)d2|eaaf gbag|fgef dcAG|A2(AG) A2(3ABc|dfed cAGE|]"
+ },
+ {
+  "id": "oneill-536",
+  "abc": "X:21\nT:The swallow's tail\nS:O'Neill's Dance Music of Ireland (1907) no. 536; ABC transcription by Frank Nordberg\nR:Reel\nM:C\nL:1/8\nK:Ador\n(gf)|eA (3(cBA) eAcA|cdef gedB|G2BG dGBG|cdef g2fg|eA (3(cBA) eAcA|cdef g2fg|afge dBGB|AcBG A2||(cd)|eaag abag|edef gedB|G2BG dGBG|cdef g2fg|eaag abag|edef g2fg|afge dBGB|AcBG A2|]"
+ },
+ {
+  "id": "oneill-565",
+  "abc": "X:22\nT:The woman of the house\nS:O'Neill's Dance Music of Ireland (1907) no. 565; ABC transcription by Frank Nordberg\nR:Reel\nM:C|\nL:1/8\nK:G\nG>(B {c}(3BAB) cBAB|GBdg e2d2|[1G>(B {c}(3BAB) cBAB|e>A (3AGA e>A (3AGA:|[2G2(BG)A2(GA)|BcAc (BG)G2:|f2fd e2ed|gfge dBGB|f2fd e2ed|e>A (3AAA e>A (3AAA|f2fd e2ed|gfge dBGB|G2(BG) A2(GA)|BcAc (BG)G2|f2fd e2ed|gfge dBGB|f2fe e2ed|eA (3AAA eA (3AAA|gaba gfed|efge dBAB|G2(BG) A2(GA)|BcAc BGG2|]"
+ },
+ {
+  "id": "oneill-648",
+  "abc": "X:23\nT:The pigeon on the gate\nS:O'Neill's Dance Music of Ireland (1907) no. 648; ABC transcription by Frank Nordberg\nR:Reel\nM:C|\nL:1/8\nK:G\ngf|e>A (3AAA egfg|e>A (3AAA e2dB|[1G2(BG) dGBG|Bdef g2(fg):|[2GABd g2ga|bagb a2||(ag)|eaag abag|eaab c'bag|eggf gage|dega bgag|eaag abag|eaab c'bag|edef gage|dBGB A2|]"
+ },
+ {
+  "id": "oneill-532",
+  "abc": "X:24\nT:The ships are sailing\nS:O'Neill's Dance Music of Ireland (1907) no. 532; ABC transcription by Frank Nordberg\nR:Reel\nM:C|\nL:1/8\nK:Em\nBeed B^cdB|AD (3(FED) AD (3(FED)|E^DEF GFGA|[1Beef gfed:|[2Bee^d e2||(ef)|gfga bgeg|fefg afdf|gfga bgeg|fe^df e2(ef)|gfga bgeg|fefg afdf|g2(Mge) f2(Mfd)|e^def gfed \"_D.C.\" |]"
+ },
+ {
+  "id": "oneill-898",
+  "abc": "X:25\nT:The boys of Bluehill\nS:O'Neill's Dance Music of Ireland (1907) no. 898; ABC transcription by Frank Nordberg\nR:Hornpipe\nM:2/4\nL:1/16\nK:D\n(FG)|BAFA D2(FA)|BABd e2(de)|faaf egfe|dfed B2(dB)|BAFA D2(FA)|BABd e2(de)|faaf egfe|d2dd d2:||:(fg)|afdf a2(gf)|gfga b2(ag)|faaf egfe|dfed B2(dB)|BAFA D2(FA)|BABd e2(de)|faaf egfe|d2ddd2:|"
+ },
+ {
+  "id": "oneill-847",
+  "abc": "X:26\nT:The harvest home\nS:O'Neill's Dance Music of Ireland (1907) no. 847; ABC transcription by Frank Nordberg\nR:Hornpipe\nM:C|\nL:1/8\nK:D\n(AF)|DAFA DAFA|defe dcBA|eAfA gAfA|edcB AGFE|\\\nDAFA DAFA|defe dcBA|dAFA fgec|d2 d2 d2:|\n|:(cd)|e>A (3AAA f>A (3AAA|e>A (3AAA f>A (3AAA|eAfA gAfA|\\\n(3efe (3dcB (3ABA (3GFE|\\\nDAFA DAFA|defe dcBA|dAFA fgec|d2 d2 d2:|"
+ },
+ {
+  "id": "oneill-811",
+  "abc": "X:27\nT:The rights of man\nS:O'Neill's Dance Music of Ireland (1907) no. 811; ABC transcription by Frank Nordberg\nR:Hornpipe\nM:C|\nL:1/8\nK:Em\n(GA)|(3(Bcd) (AB) GAGF|EFGA B2(ef)|gfed edBd|cBAG A2GA|(3(Bcd) (AB) GAGF|EFGA B2(ef)|gfed Bgfg|e2E2E2|](ga)|babg efga|babg egfe|d2d^c defg|afbf afdf|edef gfga|(3(bag) (af) gfef|gfed Bgfg|e2E2E2|]"
+ },
+ {
+  "id": "oneill-859",
+  "abc": "X:28\nT:Off to California\nS:O'Neill's Dance Music of Ireland (1907) no. 859; ABC transcription by Frank Nordberg\nR:Hornpipe\nM:2/4\nL:1/16\nK:G\n(3(DEF)|G>FG>B A>GE>D|G>Bd>g e2(3(def)|g>fg>d e>dB>G|A>BA>G E2(3(DEF)|\nG>FG>B A>GE>D|G>Bd>g e2(3(def)|g>fg>d e>dB>G|A>BA>F G2::(3(def)|g>fe>g f>ed>f|e>de>f e>dB>d|g>fg>d e>dB>G|A>BA>G E2D2|(3(GAG) B>G A>GE>D|G>Bd>g e2(3(def)|g>fg>d e>dB>G|A>BA>F G2:|"
+ },
+ {
+  "id": "oneill-825",
+  "abc": "X:29\nT:Fisher's hornpipe\nS:O'Neill's Dance Music of Ireland (1907) no. 825; ABC transcription by Frank Nordberg\nR:hornpipe\nM:C|\nL:1/8\nK:D\n(3ABc | dGFA GBAG | FADF GBAG | FAdf gfed |ce A2 A2 (Bc) |\\\ndGFA GBAG | FADF GBAG | FAdA BGEC | D2 DD D2 :|\n|:(cd) | edcd efge | fdde fgaf | edcB Agfe | dcBc A2 (dc) |\\\nB>G (3.G.G.G BcdB | A>F (3.F.F.F ABcA | BcdA BGEC | D2 DD D2 :|"
+ },
+ {
+  "id": "oneill-858",
+  "abc": "X:30\nT:The little stack of barley\nS:O'Neill's Dance Music of Ireland (1907) no. 858; ABC transcription by Frank Nordberg\nR:Hornpipe\nM:C|\nL:1/8\nK:G\n(B>d)|e>fed BedB|AGEG AcBA|GFGA BA (3(Bcd)|e2A2 A2(B>d)|efgf efdB|AGEG AcBA|GFGA BdAB|G2GGG2:||:GA|Bdef g2(fg)|agfg egd2|gfed B>A (3(Bcd)|e2AA A2(Bd)|(3(efg) af g2(fe)|d>BAG AcBA|G>FGA BdAB|G2GG G2:|"
+ }
+];
+
+if (typeof module !== 'undefined') module.exports = { ONEILL_TUNES };
+
+'use strict';
 const LOOP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a6 6 0 0 1 6-6h8M15 3l3 3-3 3M20 12a6 6 0 0 1-6 6H6M9 21l-3-3 3-3"/></svg>';
 /* The Tunes tab: a library of tunes, shown on the PulseGrid time grid, played along with the fingering named. */
 
@@ -3873,8 +4089,35 @@ const TunesUI = (() => {
   function lib() {
     const d = Store.data;
     if (!Array.isArray(d.tunes)) { d.tunes = SEEDS.map((abc, i) => ({ id: 'seed' + (i + 1), abc, added: Date.now() })); Store.save(); }
-    return d.tunes;
+    if (!S.tunesV2) {   // once: the three test exercises give way to the O'Neill's tunes (only if never edited)
+      d.tunes = d.tunes.filter((t) => !(/^seed\d$/.test(t.id) && SEEDS.includes(t.abc)));
+      if (!S.tuneId || /^seed\d$/.test(S.tuneId)) S.tuneId = 'oneill-203';
+      S.tunesV2 = true; Store.save();
+    }
+    const hidden = new Set(S.hiddenTunes || []);
+    return d.tunes.concat(ONEILL_TUNES.filter((t) => !hidden.has(t.id)).map((t) => ({ id: t.id, abc: t.abc, builtin: true })));
   }
+  const own = () => Store.data.tunes;
+  const meta = {};   // parsed title/type per tune id, so the list doesn't re-read every tune each time
+  function info(t) {
+    if (meta[t.id] && meta[t.id].abc === t.abc) return meta[t.id];
+    let m;
+    try { const p = ABC.parse(t.abc); m = { title: p.title, type: typeOf(p.rhythm), line: describe(p), bars: p.measures.length }; }
+    catch (e) { m = { title: 'Unreadable tune', type: 'other', line: '', bars: 0 }; }
+    m.abc = t.abc; meta[t.id] = m; return m;
+  }
+  function typeOf(r) {
+    r = (r || '').toLowerCase();
+    if (/slip|hop/.test(r)) return 'slip';
+    if (/jig/.test(r)) return 'jig';
+    if (/reel/.test(r)) return 'reel';
+    if (/hornpipe/.test(r)) return 'hornpipe';
+    if (/polka/.test(r)) return 'polka';
+    return 'other';
+  }
+  const TYPES = [{ id: 'all', label: 'All' }, { id: 'jig', label: 'Jigs' }, { id: 'reel', label: 'Reels' }, { id: 'hornpipe', label: 'Hornpipes' }, { id: 'slip', label: 'Slip jigs' }, { id: 'mine', label: 'Mine' }];
+  const GROUP = { jig: 'Jigs', reel: 'Reels', hornpipe: 'Hornpipes', slip: 'Slip jigs', polka: 'Polkas', other: 'Other' };
+  let filter = 'all', query = '';
   function prefs() {
     if (!S.pg || !S.pg.v2) S.pg = Object.assign({}, S.pg || {}, { v2: true, grid: '1/8', names: false, counts: true, pulse: false, chords: true, shading: true, countStyle: (S.pg && S.pg.countStyle) || 'numbers', loop: S.pg ? S.pg.loop !== false : true });
     return S.pg;
@@ -3905,7 +4148,10 @@ const TunesUI = (() => {
     if (loopTuneId !== rec.id) { loop = null; picking = null; loopTuneId = rec.id; }
     const r = PulseGrid.render(tune, L, p);
     host.innerHTML = r.svg;
-    host.classList.toggle('scroll', L.tooTight);
+    // A little too wide (quick triplets in the first bar): shrink the whole score to fit rather than scroll sideways.
+    const fit = L.tooTight && L.W <= w * 1.15;
+    if (fit) { const svg = host.querySelector('svg'); svg.setAttribute('width', w); svg.setAttribute('height', Math.round(L.height * w / L.W)); }
+    host.classList.toggle('scroll', L.tooTight && !fit);
     drawLoop();
     loopButton();
     noteX = r.noteX;
@@ -4023,12 +4269,31 @@ const TunesUI = (() => {
   /* ---- library and import ---- */
   function renderLibrary() {
     const cur = current();
-    $('#tune-list').innerHTML = lib().map((t) => {
-      let info = '';
-      try { const p = ABC.parse(t.abc); info = esc(p.title) + '</b><small>' + esc(describe(p)) + ' · ' + p.measures.length + ' bars</small>'; } catch (e) { info = 'Unreadable tune</b><small></small>'; }
-      return '<li class="' + (cur && cur.id === t.id ? 'cur' : '') + '"><button type="button" class="open" data-id="' + t.id + '"><b>' + info + '</button>'
-        + '<button type="button" class="del" data-del="' + t.id + '">Remove</button></li>';
-    }).join('') || '<li><p class="hint">No tunes yet.</p></li>';
+    choice($('#tune-filter'), TYPES, filter, (id) => { filter = id; renderLibrary(); });
+    const q = query.trim().toLowerCase().replace(/^the /, '');
+    const rows = lib().map((t) => Object.assign({ t }, info(t)))
+      .filter((r) => filter === 'all' || (filter === 'mine' ? !r.t.builtin : r.type === filter))
+      .filter((r) => !q || r.title.toLowerCase().includes(q));
+    const sortKey = (x) => x.title.toLowerCase().replace(/^the /, '');
+    rows.sort((a, b) => sortKey(a) < sortKey(b) ? -1 : 1);
+    const order = filter === 'mine' ? ['mine'] : ['jig', 'reel', 'hornpipe', 'slip', 'polka', 'other'];
+    let html = '';
+    if (filter === 'mine') {
+      html = rows.map(row).join('');
+    } else {
+      order.forEach((g) => {
+        const inG = rows.filter((r) => r.type === g);
+        if (inG.length) html += '<li class="tl-group">' + GROUP[g] + ' <small>' + inG.length + '</small></li>' + inG.map(row).join('');
+      });
+    }
+    $('#tune-list').innerHTML = html || '<li><p class="hint">' + (q ? 'No tune called “' + esc(query.trim()) + '”.' : 'No tunes here yet.') + '</p></li>';
+    const hidden = (S.hiddenTunes || []).length;
+    $('#tunes-unhide').hidden = !hidden;
+    $('#tunes-unhide').textContent = 'Bring back ' + hidden + ' hidden tune' + (hidden > 1 ? 's' : '');
+    function row(r) {
+      return '<li class="' + (cur && cur.id === r.t.id ? 'cur' : '') + '"><button type="button" class="open" data-id="' + r.t.id + '"><b>' + esc(r.title) + '</b><small>' + esc(r.line) + ' · ' + r.bars + ' bars' + (r.t.builtin ? ' · O’Neill’s' : '') + '</small></button>'
+        + '<button type="button" class="del" data-del="' + r.t.id + '">' + (r.t.builtin ? 'Hide' : 'Remove') + '</button></li>';
+    }
   }
   function openImport(rec) {
     editingId = rec ? rec.id : null;
@@ -4063,8 +4328,15 @@ const TunesUI = (() => {
     const r = checkAbc();
     if (!r) return;
     const all = lib();
-    if (editingId) { const rec = all.find((x) => x.id === editingId); if (rec) rec.abc = r.abc; S.tuneId = editingId; }
-    else { const id = 't' + Date.now().toString(36); all.unshift({ id, abc: r.abc, added: Date.now() }); S.tuneId = id; }
+    if (editingId) {
+      const rec = all.find((x) => x.id === editingId);
+      if (rec && rec.builtin) {
+        const id = 't' + Date.now();
+        own().push({ id, abc: r.abc, added: Date.now() });
+        S.hiddenTunes = (S.hiddenTunes || []).concat(editingId); S.tuneId = id;
+      } else { const mine = own().find((x) => x.id === editingId); if (mine) mine.abc = r.abc; S.tuneId = editingId; }
+    }
+    else { const id = 't' + Date.now().toString(36); own().unshift({ id, abc: r.abc, added: Date.now() }); S.tuneId = id; }
     Store.save();
     App.closeSheets();
     if (playing()) Transport.stop();
@@ -4102,11 +4374,16 @@ const TunesUI = (() => {
       const o = e.target.closest('.open'), d = e.target.closest('.del');
       if (o) { S.tuneId = o.getAttribute('data-id'); Store.save(); if (playing()) Transport.stop(); App.closeSheets(); draw(); $('#main').scrollTop = 0; }
       if (d) {
-        if (d.textContent !== 'Sure?') { d.textContent = 'Sure?'; setTimeout(() => { d.textContent = 'Remove'; }, 3000); return; }
-        Store.data.tunes = lib().filter((t) => t.id !== d.getAttribute('data-del'));
+        const id = d.getAttribute('data-del');
+        const builtin = id.startsWith('oneill-');
+        if (!builtin && d.textContent !== 'Sure?') { const was = d.textContent; d.textContent = 'Sure?'; setTimeout(() => { d.textContent = was; }, 3000); return; }
+        if (builtin) S.hiddenTunes = (S.hiddenTunes || []).concat(id);
+        else Store.data.tunes = own().filter((t) => t.id !== id);
         Store.save(); renderLibrary(); draw();
       }
     });
+    $('#tune-search').addEventListener('input', (e) => { query = e.target.value; renderLibrary(); });
+    $('#tunes-unhide').addEventListener('click', () => { S.hiddenTunes = []; Store.save(); renderLibrary(); });
     $('#tunes-add').addEventListener('click', () => { App.closeSheets(); openImport(null); });
     $('#pg-add').addEventListener('click', () => { App.closeSheets(); openImport(null); });
     $('#pg-tempo-read').addEventListener('click', () => App.openMetro());

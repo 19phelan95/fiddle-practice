@@ -1,0 +1,45 @@
+"""Library check: every built-in O'Neill's tune opens and draws at phone size; search, filters, hide and bring back work."""
+import pathlib, sys
+from playwright.sync_api import sync_playwright
+URL = (pathlib.Path(__file__).resolve().parent.parent / "dist/preview/index.html").as_uri()
+errors = []
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    pg = b.new_page(viewport={"width": 375, "height": 667}, has_touch=True)
+    pg.on("pageerror", lambda e: errors.append("page error: %s" % e))
+    pg.goto(URL); pg.click(".tabs button[data-tab=tunes]")
+    pg.click("#top-tune")
+    ids = pg.evaluate("[...document.querySelectorAll('#tune-list .open')].map(b=>b.dataset.id)")
+    builtin = [i for i in ids if i.startswith("oneill-")]
+    groups = pg.evaluate("[...document.querySelectorAll('#tune-list .tl-group')].map(g=>g.textContent)")
+    print("library:", len(ids), "tunes,", len(builtin), "from O'Neill's | groups:", groups)
+    if len(builtin) != 30: errors.append("expected 30 O'Neill's tunes, found %d" % len(builtin))
+    pg.click("#sheet-tunes [data-close]")
+    worst = []
+    for i in builtin:
+        pg.click("#top-tune"); pg.click("#tune-list .open[data-id='%s']" % i); pg.wait_for_timeout(60)
+        notes = pg.locator("#pg-score .pg-note, #pg-score [data-id]").count()
+        check = pg.locator("#pg-check").is_visible()
+        over = pg.evaluate("(()=>{const s=document.querySelector('#pg-score');return s.scrollWidth-s.clientWidth})()")
+        title = pg.inner_text("#top-tune-name")
+        if notes < 20: errors.append("%s drew only %d notes" % (title, notes))
+        if check: worst.append(title + ": " + pg.inner_text("#pg-check"))
+        if over > 2: worst.append(title + ": scrolls sideways %dpx" % over)
+    print("tunes with something flagged:", worst or "none")
+    pg.click("#top-tune")
+    pg.fill("#tune-search", "maggie"); found = pg.evaluate("[...document.querySelectorAll('#tune-list .open b')].map(b=>b.textContent)")
+    print("search 'maggie':", found)
+    if found != ["Drowsy Maggie"]: errors.append("search for maggie found %s" % found)
+    pg.fill("#tune-search", "")
+    pg.click("#tune-filter button[data-id=jig]")
+    jigs = pg.locator("#tune-list .open").count(); print("jigs:", jigs)
+    pg.click("#tune-filter button[data-id=all]")
+    pg.click("#tune-list .del[data-del='oneill-662']")
+    if pg.locator("#tune-list .open[data-id='oneill-662']").count(): errors.append("Hide did not hide Drowsy Maggie")
+    if not pg.locator("#tunes-unhide").is_visible(): errors.append("no way to bring hidden tunes back")
+    pg.click("#tunes-unhide")
+    if not pg.locator("#tune-list .open[data-id='oneill-662']").count(): errors.append("Bring back did not restore Drowsy Maggie")
+    pg.click("#tune-filter button[data-id=mine]"); print("mine:", pg.locator("#tune-list .open").count())
+    b.close()
+print("errors:", errors or "none")
+sys.exit(1 if errors else 0)

@@ -75,9 +75,12 @@ def run(browser, name, width, height, scheme):
     page.click(".tabs button[data-tab=ear]")
     page.wait_for_timeout(150)
     shot("10-ear-start")
+    page.evaluate("for(let i=0;i<2;i++) document.querySelector('#ear-more').click()")
     page.click("#ear-new")
     page.wait_for_timeout(300)
-    page.locator("#ear-fb .mk.note").first.click()
+    t = page.evaluate("__fiddleTest.earTarget()")
+    w = [m for m in page.evaluate("[...document.querySelectorAll('#ear-answers button')].map(b=>+b.dataset.midi)") if m != t][0]
+    page.click("#ear-answers button[data-midi='%d']" % w)
     page.wait_for_timeout(300)
     shot("11-ear")
     page.click(".tabs button[data-tab=log]")

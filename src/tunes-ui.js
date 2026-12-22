@@ -17,8 +17,35 @@ const TunesUI = (() => {
   function lib() {
     const d = Store.data;
     if (!Array.isArray(d.tunes)) { d.tunes = SEEDS.map((abc, i) => ({ id: 'seed' + (i + 1), abc, added: Date.now() })); Store.save(); }
-    return d.tunes;
+    if (!S.tunesV2) {   // once: the three test exercises give way to the O'Neill's tunes (only if never edited)
+      d.tunes = d.tunes.filter((t) => !(/^seed\d$/.test(t.id) && SEEDS.includes(t.abc)));
+      if (!S.tuneId || /^seed\d$/.test(S.tuneId)) S.tuneId = 'oneill-203';
+      S.tunesV2 = true; Store.save();
+    }
+    const hidden = new Set(S.hiddenTunes || []);
+    return d.tunes.concat(ONEILL_TUNES.filter((t) => !hidden.has(t.id)).map((t) => ({ id: t.id, abc: t.abc, builtin: true })));
   }
+  const own = () => Store.data.tunes;
+  const meta = {};   // parsed title/type per tune id, so the list doesn't re-read every tune each time
+  function info(t) {
+    if (meta[t.id] && meta[t.id].abc === t.abc) return meta[t.id];
+    let m;
+    try { const p = ABC.parse(t.abc); m = { title: p.title, type: typeOf(p.rhythm), line: describe(p), bars: p.measures.length }; }
+    catch (e) { m = { title: 'Unreadable tune', type: 'other', line: '', bars: 0 }; }
+    m.abc = t.abc; meta[t.id] = m; return m;
+  }
+  function typeOf(r) {
+    r = (r || '').toLowerCase();
+    if (/slip|hop/.test(r)) return 'slip';
+    if (/jig/.test(r)) return 'jig';
+    if (/reel/.test(r)) return 'reel';
+    if (/hornpipe/.test(r)) return 'hornpipe';
+    if (/polka/.test(r)) return 'polka';
+    return 'other';
+  }
+  const TYPES = [{ id: 'all', label: 'All' }, { id: 'jig', label: 'Jigs' }, { id: 'reel', label: 'Reels' }, { id: 'hornpipe', label: 'Hornpipes' }, { id: 'slip', label: 'Slip jigs' }, { id: 'mine', label: 'Mine' }];
+  const GROUP = { jig: 'Jigs', reel: 'Reels', hornpipe: 'Hornpipes', slip: 'Slip jigs', polka: 'Polkas', other: 'Other' };
+  let filter = 'all', query = '';
   function prefs() {
     if (!S.pg || !S.pg.v2) S.pg = Object.assign({}, S.pg || {}, { v2: true, grid: '1/8', names: false, counts: true, pulse: false, chords: true, shading: true, countStyle: (S.pg && S.pg.countStyle) || 'numbers', loop: S.pg ? S.pg.loop !== false : true });
     return S.pg;
@@ -49,7 +76,10 @@ const TunesUI = (() => {
     if (loopTuneId !== rec.id) { loop = null; picking = null; loopTuneId = rec.id; }
     const r = PulseGrid.render(tune, L, p);
     host.innerHTML = r.svg;
-    host.classList.toggle('scroll', L.tooTight);
+    // A little too wide (quick triplets in the first bar): shrink the whole score to fit rather than scroll sideways.
+    const fit = L.tooTight && L.W <= w * 1.15;
+    if (fit) { const svg = host.querySelector('svg'); svg.setAttribute('width', w); svg.setAttribute('height', Math.round(L.height * w / L.W)); }
+    host.classList.toggle('scroll', L.tooTight && !fit);
     drawLoop();
     loopButton();
     noteX = r.noteX;
@@ -167,12 +197,31 @@ const TunesUI = (() => {
   /* ---- library and import ---- */
   function renderLibrary() {
     const cur = current();
-    $('#tune-list').innerHTML = lib().map((t) => {
-      let info = '';
-      try { const p = ABC.parse(t.abc); info = esc(p.title) + '</b><small>' + esc(describe(p)) + ' · ' + p.measures.length + ' bars</small>'; } catch (e) { info = 'Unreadable tune</b><small></small>'; }
-      return '<li class="' + (cur && cur.id === t.id ? 'cur' : '') + '"><button type="button" class="open" data-id="' + t.id + '"><b>' + info + '</button>'
-        + '<button type="button" class="del" data-del="' + t.id + '">Remove</button></li>';
-    }).join('') || '<li><p class="hint">No tunes yet.</p></li>';
+    choice($('#tune-filter'), TYPES, filter, (id) => { filter = id; renderLibrary(); });
+    const q = query.trim().toLowerCase().replace(/^the /, '');
+    const rows = lib().map((t) => Object.assign({ t }, info(t)))
+      .filter((r) => filter === 'all' || (filter === 'mine' ? !r.t.builtin : r.type === filter))
+      .filter((r) => !q || r.title.toLowerCase().includes(q));
+    const sortKey = (x) => x.title.toLowerCase().replace(/^the /, '');
+    rows.sort((a, b) => sortKey(a) < sortKey(b) ? -1 : 1);
+    const order = filter === 'mine' ? ['mine'] : ['jig', 'reel', 'hornpipe', 'slip', 'polka', 'other'];
+    let html = '';
+    if (filter === 'mine') {
+      html = rows.map(row).join('');
+    } else {
+      order.forEach((g) => {
+        const inG = rows.filter((r) => r.type === g);
+        if (inG.length) html += '<li class="tl-group">' + GROUP[g] + ' <small>' + inG.length + '</small></li>' + inG.map(row).join('');
+      });
+    }
+    $('#tune-list').innerHTML = html || '<li><p class="hint">' + (q ? 'No tune called “' + esc(query.trim()) + '”.' : 'No tunes here yet.') + '</p></li>';
+    const hidden = (S.hiddenTunes || []).length;
+    $('#tunes-unhide').hidden = !hidden;
+    $('#tunes-unhide').textContent = 'Bring back ' + hidden + ' hidden tune' + (hidden > 1 ? 's' : '');
+    function row(r) {
+      return '<li class="' + (cur && cur.id === r.t.id ? 'cur' : '') + '"><button type="button" class="open" data-id="' + r.t.id + '"><b>' + esc(r.title) + '</b><small>' + esc(r.line) + ' · ' + r.bars + ' bars' + (r.t.builtin ? ' · O’Neill’s' : '') + '</small></button>'
+        + '<button type="button" class="del" data-del="' + r.t.id + '">' + (r.t.builtin ? 'Hide' : 'Remove') + '</button></li>';
+    }
   }
   function openImport(rec) {
     editingId = rec ? rec.id : null;
@@ -207,8 +256,15 @@ const TunesUI = (() => {
     const r = checkAbc();
     if (!r) return;
     const all = lib();
-    if (editingId) { const rec = all.find((x) => x.id === editingId); if (rec) rec.abc = r.abc; S.tuneId = editingId; }
-    else { const id = 't' + Date.now().toString(36); all.unshift({ id, abc: r.abc, added: Date.now() }); S.tuneId = id; }
+    if (editingId) {
+      const rec = all.find((x) => x.id === editingId);
+      if (rec && rec.builtin) {
+        const id = 't' + Date.now();
+        own().push({ id, abc: r.abc, added: Date.now() });
+        S.hiddenTunes = (S.hiddenTunes || []).concat(editingId); S.tuneId = id;
+      } else { const mine = own().find((x) => x.id === editingId); if (mine) mine.abc = r.abc; S.tuneId = editingId; }
+    }
+    else { const id = 't' + Date.now().toString(36); own().unshift({ id, abc: r.abc, added: Date.now() }); S.tuneId = id; }
     Store.save();
     App.closeSheets();
     if (playing()) Transport.stop();
@@ -246,11 +302,16 @@ const TunesUI = (() => {
       const o = e.target.closest('.open'), d = e.target.closest('.del');
       if (o) { S.tuneId = o.getAttribute('data-id'); Store.save(); if (playing()) Transport.stop(); App.closeSheets(); draw(); $('#main').scrollTop = 0; }
       if (d) {
-        if (d.textContent !== 'Sure?') { d.textContent = 'Sure?'; setTimeout(() => { d.textContent = 'Remove'; }, 3000); return; }
-        Store.data.tunes = lib().filter((t) => t.id !== d.getAttribute('data-del'));
+        const id = d.getAttribute('data-del');
+        const builtin = id.startsWith('oneill-');
+        if (!builtin && d.textContent !== 'Sure?') { const was = d.textContent; d.textContent = 'Sure?'; setTimeout(() => { d.textContent = was; }, 3000); return; }
+        if (builtin) S.hiddenTunes = (S.hiddenTunes || []).concat(id);
+        else Store.data.tunes = own().filter((t) => t.id !== id);
         Store.save(); renderLibrary(); draw();
       }
     });
+    $('#tune-search').addEventListener('input', (e) => { query = e.target.value; renderLibrary(); });
+    $('#tunes-unhide').addEventListener('click', () => { S.hiddenTunes = []; Store.save(); renderLibrary(); });
     $('#tunes-add').addEventListener('click', () => { App.closeSheets(); openImport(null); });
     $('#pg-add').addEventListener('click', () => { App.closeSheets(); openImport(null); });
     $('#pg-tempo-read').addEventListener('click', () => App.openMetro());

@@ -13,7 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 url = (ROOT / "dist" / "preview" / "index.html").as_uri()
 SIZES = [("iPhone 14, Home Screen", 390, 763), ("iPhone 14, Safari", 390, 664), ("iPhone SE, Home Screen", 375, 647),
          ("iPhone Pro Max, Home Screen", 430, 851), ("small Android", 360, 700), ("iPad portrait", 820, 1180)]
-GROUPS = ["#seg-pattern button", "#scales-row2 button", "#ear-levels button", "#view-ear .bar button.ghost",
+GROUPS = ["#seg-pattern button", "#scales-row2 button", "#ear-answers button", "#view-ear .bar button.ghost",
           "#t-refs button", "#chips-rhythm button", "#chips-bowing button", "#chips-drone button", ".tabs button"]
 problems = []
 
@@ -56,7 +56,7 @@ with sync_playwright() as p:
         dot = float(page.get_attribute("#fb .mk.note:not(.open):not(.alt) .dot", "r"))
         tab("ear")
         boxes["ear"] = page.evaluate(RECT, "#ear-fb")
-        page.click("#ear-levels button[data-id=all]"); page.click("#ear-new"); page.wait_for_timeout(150)
+        page.evaluate("for(let i=0;i<8;i++) document.querySelector('#ear-more').click()"); page.click("#ear-new"); page.wait_for_timeout(150)
         boxes["ear playing"] = page.evaluate(RECT, "#ear-fb")
         ear_dot = float(page.get_attribute("#ear-fb .mk.note:not(.open) .dot", "r"))
         ref = boxes["scale"]
@@ -98,7 +98,7 @@ with sync_playwright() as p:
         tab("scales")
         rows = {"scales seg": page.evaluate(RECT, "#seg-pattern")[1:4:2], "scales row2": page.evaluate(RECT, "#scales-row2")[1:4:2]}
         tab("ear")
-        rows.update({"ear seg": page.evaluate(RECT, "#ear-levels")[1:4:2], "ear row2": page.evaluate(RECT, "#view-ear .row2")[1:4:2]})
+        rows.update({"ear seg": page.evaluate(RECT, "#ear-answers")[1:4:2], "ear row2": page.evaluate(RECT, "#view-ear .row2")[1:4:2]})
         if not (same(rows["scales seg"], rows["ear seg"]) and same(rows["scales row2"], rows["ear row2"])):
             problems.append("%s: top rows differ between Scales and Ear: %s" % (name, rows))
         rail_h = {k: v[1] for k, v in rows.items()}

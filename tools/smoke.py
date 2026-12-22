@@ -133,18 +133,49 @@ with sync_playwright() as p:
 
     # ear training
     page.click(".tabs button[data-tab=ear]")
-    for lvl in ("octave", "all", "five"):
-        page.click("#ear-levels button[data-id=%s]" % lvl)
+    if page.locator("#ear-answers button").count() != 2:
+        errors.append("ear should start with two note buttons, has %d" % page.locator("#ear-answers button").count())
     for lab in ("finger", "none", "name"):
         page.click("#ear-dots")
+    if page.inner_text("#ear-new") != "Start":
+        errors.append("ear main button should say Start")
     page.click("#ear-new"); page.wait_for_timeout(200)
-    page.click("#ear-again"); page.click("#ear-home"); page.click("#ear-show")
-    print("ear after Show me:", page.inner_text("#ear-msg"), "|", page.inner_text("#ear-score"))
+    if page.inner_text("#ear-new") != "Again":
+        errors.append("ear main button should say Again while a note is asked")
+    page.click("#ear-home"); page.click("#ear-show")
+    print("ear after Show me:", page.inner_text("#ear-msg"), "| button:", page.inner_text("#ear-new"))
+    # a wrong answer disables that button and says higher/lower; five right in a row adds a note by itself
+    page.click("#ear-new"); page.wait_for_timeout(150)
+    t = page.evaluate("__fiddleTest.earTarget()")
+    wrong = [m for m in page.evaluate("[...document.querySelectorAll('#ear-answers button')].map(b=>+b.dataset.midi)") if m != t]
+    page.click("#ear-answers button[data-midi='%d']" % wrong[0])
+    if not page.locator("#ear-answers button[data-midi='%d']" % wrong[0]).is_disabled() or "Not " not in page.inner_text("#ear-msg"):
+        errors.append("wrong ear answer not marked")
+    page.click("#ear-answers button[data-midi='%d']" % t)
+    page.wait_for_timeout(1600)
+    for k in range(5):
+        t = None
+        for _ in range(30):
+            t = page.evaluate("__fiddleTest.earTarget()")
+            if t: break
+            page.wait_for_timeout(100)
+        page.click("#ear-answers button[data-midi='%d']" % t)
+        page.wait_for_timeout(150)
+        if k < 4 and page.locator("#ear-pips i.on").count() != k + 1:
+            errors.append("ear run pips show %d after %d right" % (page.locator("#ear-pips i.on").count(), k + 1))
+    page.wait_for_timeout(1700)
+    print("ear after five right:", page.inner_text("#ear-msg"), "|", page.inner_text("#ear-stage"))
+    if page.locator("#ear-answers button").count() != 3:
+        errors.append("five right in a row did not add a note")
+    page.evaluate("for(let i=0;i<8;i++) document.querySelector('#ear-more').click()")
+    if page.locator("#ear-answers button").count() != 8 or not page.locator("#ear-more").is_disabled():
+        errors.append("More did not reach eight notes")
     page.click("#ear-new"); page.wait_for_timeout(150)
     for i in range(page.locator("#ear-fb .mk:not(.dim)").count()):
         page.locator("#ear-fb .mk:not(.dim)").nth(i).click()
         page.wait_for_timeout(60)
-    print("ear after tapping every dot:", page.inner_text("#ear-msg"), "|", page.inner_text("#ear-score"))
+    page.evaluate("for(let i=0;i<8;i++) document.querySelector('#ear-fewer').click()")
+    print("ear after tapping every dot:", page.inner_text("#ear-msg"), "|", page.inner_text("#ear-stage"))
     page.click("#top-key"); page.click(".keyopt[data-id='E-dorian']")
     if page.inner_text("#top-key-name") != "E dorian":
         errors.append("key did not change from the Ear tab")

@@ -122,8 +122,8 @@
     <section id="view-ear" class="view fit" aria-label="Ear training" hidden>
       <div class="two-col">
         <div class="col-board">
-          <div class="seg" id="ear-levels" role="group" aria-label="Which notes can come up"></div>
-          <div class="row2 scoreline" aria-live="polite"><span id="ear-score-line">Right first time <b id="ear-score">0 of 0</b></span><span class="ear-run">Run <b id="ear-streak">0</b> <small>best <span id="ear-best">0</span></small></span></div>
+          <div class="ear-answers" id="ear-answers" role="group" aria-label="Which note was it?"></div>
+          <div class="row2 ear-progress"><span class="ear-stage" id="ear-stage" aria-live="polite"></span><span class="ear-pips" id="ear-pips" aria-hidden="true"></span><button type="button" id="ear-fewer" class="ear-step" aria-label="Fewer notes">&minus;</button><button type="button" id="ear-more" class="ear-step" aria-label="More notes">+</button></div>
           <div class="board-row"><div class="board-wrap"><svg id="ear-fb" class="fb" role="group" aria-label="Fingerboard: tap the note you heard"></svg></div></div>
           <div class="strip">
             <div class="strip-line"><p class="strip-hint ear-msg" id="ear-msg" aria-live="polite"></p><button type="button" id="ear-dots" class="mini-toggle" aria-label="What the dots show"></button></div>
@@ -131,14 +131,13 @@
           </div>
         </div>
         <div class="col-side">
-          <div class="card"><h2>How it works</h2><p>Tap New note. You hear the home note of the key first, then a mystery note. Tap the dot you think it was.</p></div>
+          <div class="card"><h2>How it works</h2><p>Press Start. You hear the home note, then a mystery note. Tap the note you think it was. Get five right in a row and a new note is added.</p></div>
         </div>
       </div>
-      <div class="bar bar-4 bar-ear">
-        <button type="button" id="ear-new" class="primary">New note</button>
-        <button type="button" id="ear-again" class="ghost">Again</button>
-        <button type="button" id="ear-home" class="ghost" aria-label="Play the home note">Home</button>
-        <button type="button" id="ear-show" class="ghost" aria-label="Show me the answer">Answer</button>
+      <div class="bar bar-ear">
+        <button type="button" id="ear-new" class="primary">Start</button>
+        <button type="button" id="ear-home" class="ghost" aria-label="Play the home note">Home note</button>
+        <button type="button" id="ear-show" class="ghost" aria-label="Show me the answer">Show me</button>
       </div>
     </section>
 
@@ -238,7 +237,7 @@
         <h3>Microphone</h3>
         <p class="hint" id="mic-state">Checking…</p>
       </div>
-      <p class="fine">Version <span id="app-version">__BUILD__</span>. Works without the internet; nothing leaves this device unless you read a photo with Claude. Music symbols from the Bravura font, SIL Open Font License.</p>
+      <p class="fine">Version <span id="app-version">__BUILD__</span>. Works without the internet; nothing leaves this device unless you read a photo with Claude. Music symbols from the Bravura font, SIL Open Font License. Built-in tunes from Francis O’Neill’s <i>The Dance Music of Ireland</i> (1907), ABC transcriptions by Frank Nordberg.</p>
     </div>
   </div>
 </div>
@@ -246,9 +245,12 @@
 <!-- Tune library -->
 <div class="sheet" id="sheet-tunes" role="dialog" aria-modal="true" aria-labelledby="sheet-tunes-title" hidden>
   <div class="sheet-panel">
-    <div class="sheet-head"><h2 id="sheet-tunes-title">Your tunes</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-head"><h2 id="sheet-tunes-title">Tunes</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="sheet-body">
+      <input type="search" id="tune-search" class="tune-search" placeholder="Find a tune" aria-label="Find a tune by name" autocomplete="off">
+      <div class="grid tune-filter" id="tune-filter" role="group" aria-label="Which tunes"></div>
       <ul class="tunelist" id="tune-list"></ul>
+      <button type="button" id="tunes-unhide" class="link" hidden></button>
       <button type="button" id="tunes-add" class="primary">Add a tune: photo or ABC</button>
     </div>
   </div>

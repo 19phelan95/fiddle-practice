@@ -50,3 +50,7 @@ Where things live: `src/theory.js` (keys, spelling, fingering, the tune list per
 ## Credits
 
 The clef, sharp, flat and bow-mark shapes come from the Bravura music font, copyright Steinberg Media Technologies GmbH, used under the SIL Open Font License 1.1 (see `LICENSE-Bravura-OFL.txt`).
+
+## Built-in tunes
+
+`src/tunes-oneill.js` holds 30 session tunes from Captain Francis O'Neill's *The Dance Music of Ireland* (Chicago, 1907), which is in the public domain. The ABC transcriptions are Frank Nordberg's (Musica Viva), from John Chambers' O'Neill's collection. Only the headers were tidied, plus one bar line missing in the book (The woman of the house). These are O'Neill's 1907 settings; some differ from how the tunes are played in sessions today.

@@ -1,5 +1,5 @@
 /* Fiddle Practice service worker: keeps a copy of the app on the device so it opens with no internet. */
-const CACHE = 'fiddle-practice-5661008223';
+const CACHE = 'fiddle-practice-faae3368bf';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {

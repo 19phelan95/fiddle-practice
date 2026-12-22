@@ -48,11 +48,11 @@ const PulseGrid = (() => {
     const Qmax = Math.max(...tune.measures.map((m) => RR.num(m.Q)), 1);
     const G1 = headerWidth(tune, true) + 10, G = headerWidth(tune, false) + 10;   // room for a repeat sign after the header
     const usable = W - margin * 2 - G1 - 4;
-    // On a narrow screen let the closest notes come down to 15px apart so one whole bar still fits; never closer.
+    // On a narrow screen let the closest notes come down to 12px apart so one whole bar still fits (quick triplets in hornpipes); never closer.
     const m0 = tune.measures[0];
     const pick = m0 && m0.pickup ? RR.num(m0.dur) : 0;   // the first line also carries the pickup
     let spacing = MIN_SPACING;
-    if ((spacing / gap) * (Qmax + pick) > usable) spacing = Math.max(15, usable * gap / (Qmax + pick));
+    if ((spacing / gap) * (Qmax + pick) > usable) spacing = Math.max(12, usable * gap / (Qmax + pick));
     const Smin = spacing / gap;
     let perLine = Math.max(1, Math.floor(usable / (Smin * Qmax)));
     if (opts.barsPerLine) perLine = Math.min(perLine, opts.barsPerLine);
