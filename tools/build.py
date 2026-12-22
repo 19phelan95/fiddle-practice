@@ -59,7 +59,7 @@ MANIFEST = {
 }
 
 
-SRC_HASH = hashlib.sha256(b''.join(p.read_bytes() for p in sorted(SRC.glob('*')) if p.is_file())).hexdigest()[:7]
+SRC_HASH = hashlib.sha256(b''.join(p.read_bytes() for p in sorted(SRC.rglob('*')) if p.is_file())).hexdigest()[:7]
 import datetime
 VERSION = datetime.date.today().strftime('%Y.%m.%d') + '-' + SRC_HASH
 
@@ -67,6 +67,10 @@ VERSION = datetime.date.today().strftime('%Y.%m.%d') + '-' + SRC_HASH
 def assemble(pwa):
     html = (SRC / "template.html").read_text()
     css = (SRC / "styles.css").read_text()
+    import base64
+    for w in ("400", "700"):   # Atkinson Hyperlegible (SIL OFL), built in so it works offline
+        data = base64.b64encode((SRC / "fonts" / ("atkinson-hyperlegible-latin-%s-normal.woff2" % w)).read_bytes()).decode()
+        css = css.replace("__FONT_%s__" % w, "data:font/woff2;base64," + data)
     js = "\n".join((SRC / name).read_text() for name in JS_ORDER)
     js = js.replace("/*__SW__*/", SW_REGISTER if pwa else "")
     js = "(function () {\n" + js + "\n})();"

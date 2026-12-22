@@ -12,6 +12,44 @@ const TunerUI = (() => {
     el.textContent = text;
     el.classList.toggle('good', !!good);
   }
+  /* Pitch trace, like Ableton's tuner: the last few seconds of how far off the note was, so a wobble, a drift or a
+     note settling in shows at a glance. The middle line is in tune; the green band is within 5 cents. */
+  const TRACE_SECS = 5, trace = [];
+  let traceRaf = 0;
+  function traceAdd(cents) { trace.push({ t: performance.now(), c: cents }); if (!traceRaf) traceRaf = requestAnimationFrame(drawTrace); }
+  function traceGap() { trace.push({ t: performance.now(), c: null }); }
+  function drawTrace() {
+    traceRaf = 0;
+    const cv = $('#t-trace');
+    if (!cv || !cv.clientWidth) return;
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    const css = getComputedStyle(document.documentElement);
+    const col = (v) => css.getPropertyValue(v).trim();
+    const yOf = (c) => h / 2 - Math.max(-50, Math.min(50, c)) / 50 * (h / 2 - 4);
+    g.fillStyle = col('--accent-soft'); g.fillRect(0, yOf(5), w, yOf(-5) - yOf(5));
+    g.strokeStyle = col('--line'); g.lineWidth = 1;
+    [-25, 25].forEach((c) => { g.beginPath(); g.moveTo(0, yOf(c)); g.lineTo(w, yOf(c)); g.stroke(); });
+    g.strokeStyle = col('--accent'); g.globalAlpha = .5; g.beginPath(); g.moveTo(0, yOf(0)); g.lineTo(w, yOf(0)); g.stroke(); g.globalAlpha = 1;
+    g.fillStyle = col('--muted'); g.font = '11px ' + col('--body');
+    g.fillText('sharp', 4, 12); g.fillText('flat', 4, h - 4);
+    const now = performance.now();
+    while (trace.length && now - trace[0].t > TRACE_SECS * 1000 + 200) trace.shift();
+    g.lineWidth = 2.5; g.lineJoin = 'round'; g.lineCap = 'round';
+    let open = false;
+    trace.forEach((p) => {
+      const x = w - (now - p.t) / (TRACE_SECS * 1000) * w;
+      if (p.c == null) { if (open) g.stroke(); open = false; return; }
+      g.strokeStyle = Math.abs(p.c) <= 5 ? col('--good') : col('--ink');
+      if (!open) { g.beginPath(); g.moveTo(x, yOf(p.c)); open = true; } else { g.lineTo(x, yOf(p.c)); g.stroke(); g.beginPath(); g.moveTo(x, yOf(p.c)); }
+    });
+    if (open) g.stroke();
+    if (listening) traceRaf = requestAnimationFrame(drawTrace);
+  }
+
   function idle() {
     $('#t-note').innerHTML = '&ndash;';
     $('#t-note').classList.add('idle');
@@ -49,6 +87,7 @@ const TunerUI = (() => {
     shown = (shownNote === target && shown != null) ? shown + (raw - shown) * 0.45 : raw;
     shownNote = target;
     const cents = shown;
+    traceAdd(raw);
     const needle = $('#t-needle');
     needle.style.transform = 'translateX(' + (Math.max(-50, Math.min(50, cents)) * 0.8 / 100 * needle.parentNode.clientWidth) + 'px)';
     const good = Math.abs(cents) <= 5;
@@ -84,6 +123,7 @@ const TunerUI = (() => {
       show(r.freq);
     } else if (now - lastHeard > 600) {
       hist = []; shown = shownNote = null;
+      if (trace.length && trace[trace.length - 1].c != null) traceGap();
       idle();
     }
   }

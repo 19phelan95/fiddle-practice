@@ -49,7 +49,7 @@ Where things live: `src/theory.js` (keys, spelling, fingering, the tune list per
 
 ## Credits
 
-The clef, sharp, flat and bow-mark shapes come from the Bravura music font, copyright Steinberg Media Technologies GmbH, used under the SIL Open Font License 1.1 (see `LICENSE-Bravura-OFL.txt`).
+The clef, sharp, flat and bow-mark shapes come from the Bravura music font, copyright Steinberg Media Technologies GmbH, used under the SIL Open Font License 1.1 (see `LICENSE-Bravura-OFL.txt`). Text is set in Atkinson Hyperlegible, copyright Braille Institute of America, also SIL Open Font License 1.1 (see `LICENSE-AtkinsonHyperlegible-OFL.txt`); the two font files are in `src/fonts/` and get built into the page so it works offline.
 
 ## Built-in tunes
 

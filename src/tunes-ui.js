@@ -95,7 +95,7 @@ const TunesUI = (() => {
   /* ---- looping a few bars ---- */
   function barAt(x, y) {
     for (const s of L.systems) {
-      if (y < s.y || y > s.y + PulseGrid.SYS_H) continue;
+      if (y < s.y || y > s.y + (L.sysH || PulseGrid.SYS_H)) continue;
       for (const b of s.bars) if (x >= b.left - 2 && x <= b.right + b.egress + 2) return b.index;
     }
     return null;
@@ -109,7 +109,7 @@ const TunesUI = (() => {
     let h = '';
     L.systems.forEach((s) => s.bars.forEach((b) => {
       if (b.index < lo.from || b.index > lo.to) return;
-      const top = s.y + 30, bot = s.y + PulseGrid.SYS_H - 16;
+      const top = s.y + 10, bot = s.y + (L.sysH || PulseGrid.SYS_H) - 16;
       h += '<rect class="pg-loop" x="' + b.left + '" y="' + top + '" width="' + (b.right + b.egress - b.left) + '" height="' + (bot - top) + '"/>';
       if (b.index === lo.from) h += '<line class="pg-loopedge" x1="' + b.left + '" x2="' + b.left + '" y1="' + top + '" y2="' + bot + '"/>';
       if (b.index === lo.to) h += '<line class="pg-loopedge" x1="' + (b.right + b.egress) + '" x2="' + (b.right + b.egress) + '" y1="' + top + '" y2="' + bot + '"/>';

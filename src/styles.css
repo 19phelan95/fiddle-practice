@@ -1,12 +1,14 @@
+@font-face{font-family:"Atkinson";src:url(__FONT_400__) format("woff2");font-weight:300 549;font-style:normal;font-display:block}
+@font-face{font-family:"Atkinson";src:url(__FONT_700__) format("woff2");font-weight:550 900;font-style:normal;font-display:block}
 :root{
   /* Layout: every tab is one fixed screen: content fills the space, a bar of controls sits at the bottom. Buttons live in equal-width grids so nothing changes size with its label. */
-  --paper:#eef1ea; --card:#ffffff; --chip:#e1e7de; --seg-on:#ffffff; --ink:#17211c; --muted:#56635c; --line:#d3dad1;
-  --accent:#1c6b50; --accent-ink:#ffffff; --accent-soft:rgba(28,107,80,.12);
+  --paper:#f2f4f7; --card:#ffffff; --chip:#e6eaf0; --seg-on:#ffffff; --ink:#151a22; --muted:#5a6472; --line:#d9dee6;
+  --accent:#0f6e5c; --accent-ink:#ffffff; --accent-soft:rgba(15,110,92,.12);
   --hot:#f2b632; --hot-deep:#c96a04; --good:#1f8a4c; --bad:#c0392b;
   --wood:#bd7b33; --ebony:#1b1715; --ivory:#f6f1e4; --fb-tonic:#46c796;
   --lvl1:rgba(28,107,80,.2); --lvl2:rgba(28,107,80,.42); --lvl3:rgba(28,107,80,.68); --lvl4:#1c6b50;
-  --display:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
-  --body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --display:"Atkinson",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --body:"Atkinson",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --gl:calc(env(safe-area-inset-left) + 16px); --gr:calc(env(safe-area-inset-right) + 16px);
   color-scheme:light;
 }
@@ -607,3 +609,7 @@ body{font-size:18px}
   .music-view #pg-bar>button{min-width:0!important;width:100%!important;max-width:100%}
   .music-view #pg-bar .playbtn{padding:0}
 }
+
+/* Tuner: the pitch trace fills what used to be empty card */
+.t-face{justify-content:flex-start;gap:clamp(8px,2.5cqh,18px);padding-top:clamp(8px,3cqh,24px)}
+.t-trace{flex:1 1 0;min-height:70px;width:100%;display:block;border-radius:10px;background:var(--paper)}

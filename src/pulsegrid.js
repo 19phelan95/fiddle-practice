@@ -8,6 +8,7 @@ const PulseGrid = (() => {
   const RR = (typeof R !== 'undefined') ? R : require('./rat.js').R;
   const SP = 10;                          // staff space
   const ROWS = { ending: 14, chord: 22, above: 38, staff: 40, below: 34, names: 18, counts: 17, pulse: 16, gap: 14 };
+  const ROWS_DEFAULT = ROWS;
   const SYS_H = ROWS.ending + ROWS.chord + ROWS.above + ROWS.staff + ROWS.below + ROWS.names + ROWS.counts + ROWS.pulse + ROWS.gap;
   const MIN_SPACING = 20, P = 10, REPEAT_EGRESS = 9;
   const WRITTEN = [   // written note values in quarters, longest first
@@ -41,8 +42,34 @@ const PulseGrid = (() => {
   }
 
   /* Pure layout: positions only, no drawing. */
+  /* Row heights sized to the tune (not to the display toggles, so toggling still never moves a note): no chord row
+     without chords, no ending row without endings, and only the room above and below the stave that its notes need. */
+  function rowsFor(tune) {
+    let hi = 8, lo = 0, deco = false, tup = false, chords = false, endings = false;
+    tune.measures.forEach((m) => {
+      if (m.chords && m.chords.length) chords = true;
+      if (m.endings && m.endings.length) endings = true;
+      (m.events || []).forEach((e) => {
+        const ps = e.pitch ? [e.pitch] : (e.pitches || []);
+        ps.forEach((q) => { const st = staffStep(q); if (st > hi) hi = st; if (st < lo) lo = st; });
+        if (e.deco && e.deco.length) deco = true;
+        if (e.tuplet) tup = true;
+      });
+    });
+    return {
+      ending: endings ? 14 : 0,
+      chord: chords ? 22 : 0,
+      above: Math.max(14, (hi - 8) * SP / 2 + 14) + (deco ? 12 : 0) + (tup ? 6 : 0),
+      staff: 40,
+      below: Math.max(18, -lo * SP / 2 + 14),
+      names: ROWS.names, counts: ROWS.counts, pulse: ROWS.pulse, gap: 10,
+    };
+  }
+  const heightOf = (r) => r.ending + r.chord + r.above + r.staff + r.below + r.names + r.counts + r.pulse + r.gap;
+
   function layout(tune, opts) {
     const W = Math.max(280, opts.width || 600);
+    const rows = rowsFor(tune), sysH = heightOf(rows);
     const margin = 6;
     const gap = minGap(tune);
     const Qmax = Math.max(...tune.measures.map((m) => RR.num(m.Q)), 1);
@@ -63,7 +90,7 @@ const PulseGrid = (() => {
     const systems = [];
     let sys = null, x = 0, count = 0;
     const startSystem = (first) => {
-      sys = { index: systems.length, y: systems.length * SYS_H, gutter: first ? G1 : G, showMeter: first, bars: [], left: margin };
+      sys = { index: systems.length, y: systems.length * sysH, gutter: first ? G1 : G, showMeter: first, bars: [], left: margin };
       systems.push(sys);
       x = margin + sys.gutter; count = 0;
     };
@@ -86,7 +113,7 @@ const PulseGrid = (() => {
     });
     const xOf = (bar, onset) => bar.T + S * RR.num(onset);
     const wide = Math.max(W, ...systems.map((s2) => s2.right + margin));
-    return { S, P, W: Math.ceil(wide), systems, height: systems.length * SYS_H + 4, xOf, perLine, tooTight: wide > W + 0.5, gap };
+    return { S, P, W: Math.ceil(wide), systems, height: systems.length * sysH + 4, xOf, perLine, tooTight: wide > W + 0.5, gap, rows, sysH };
   }
 
   /* ---------- drawing ---------- */
@@ -162,6 +189,7 @@ const PulseGrid = (() => {
     const out = [];
     const S = L.S;
     const noteX = {};   // event id -> x, for playhead and tests
+    const ROWS = L.rows || ROWS_DEFAULT;
     L.systems.forEach((sys) => {
       const top = sys.y;
       const yEnding = top + ROWS.ending - 3;
