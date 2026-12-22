@@ -1,4 +1,5 @@
 'use strict';
+const LOOP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a6 6 0 0 1 6-6h8M15 3l3 3-3 3M20 12a6 6 0 0 1-6 6H6M9 21l-3-3 3-3"/></svg>';
 /* The Tunes tab: a library of tunes, shown on the PulseGrid time grid, played along with the fingering named. */
 
 const TunesUI = (() => {
@@ -87,7 +88,7 @@ const TunesUI = (() => {
   function loopButton() {
     const b = $('#pg-loopbtn');
     b.classList.toggle('picking', !!picking);
-    b.textContent = picking ? 'Cancel' : loop ? 'Loop on' : 'Loop';
+    b.innerHTML = picking ? 'Cancel' : LOOP_ICON + (loop ? 'Looping' : 'Loop');
     b.setAttribute('aria-pressed', String(!!loop && !picking));
     $('#pg-score').classList.toggle('picking', !!picking);
   }
@@ -124,7 +125,7 @@ const TunesUI = (() => {
     if (!tune) return;
     if (loop) { $('#pg-now').textContent = loopText() + '. Tap the loop button to clear.'; return; }
     const chords = tune.measures.some((m) => m.chords.length);
-    $('#pg-now').textContent = describe(tune) + (chords ? ' · chords from the source' : ' · no chords in the source');
+    $('#pg-now').textContent = describe(tune);
   }
   function mark(id) {
     const host = $('#pg-score');

@@ -74,9 +74,9 @@
         </div>
         <button type="button" id="play-btn" class="primary playbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-play" d="M8 5v14l11-7z"/><rect class="ic-stop" x="6" y="6" width="12" height="12" rx="2"/></svg><span id="play-text">Play</span></button>
         <button type="button" id="tempo-down" class="step" aria-label="Slower">&minus;</button>
-        <button type="button" id="tempo-read" class="tempo-read" aria-label="Tempo; open the metronome"><b id="tempo-val">72</b><small>a minute</small></button>
+        <button type="button" id="tempo-read" class="tempo-read" aria-label="Tempo; open the metronome"><b id="tempo-val">72</b><small>tempo</small></button>
         <button type="button" id="tempo-up" class="step" aria-label="Faster">+</button>
-        <button type="button" id="play-opts" class="optbtn" aria-expanded="false" aria-controls="play-drawer" aria-label="Rhythm, bowing and drone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span id="play-opts-cap">Long</span></button>
+        <button type="button" id="play-opts" class="optbtn" aria-expanded="false" aria-controls="play-drawer" aria-label="Rhythm, bowing and drone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span id="play-opts-cap">Options</span></button>
         <div class="beatdots" id="s-dots" aria-hidden="true"></div>
       </div>
     </section>
@@ -86,15 +86,15 @@
       <div class="pg-info">
         <p class="strip-hint" id="pg-now" aria-live="polite"></p>
         <button type="button" id="pg-check" class="pg-checkbtn" hidden></button>
-        <button type="button" id="pg-loopbtn" class="mini-toggle" aria-pressed="false">Loop</button>
+        <button type="button" id="pg-loopbtn" class="mini-toggle" aria-pressed="false" aria-label="Loop some bars">Loop</button>
       </div>
       <div class="pg-score" id="pg-score"></div>
       <div class="bar bar-main" id="pg-bar">
         <button type="button" id="pg-play" class="primary playbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-play" d="M8 5v14l11-7z"/><rect class="ic-stop" x="6" y="6" width="12" height="12" rx="2"/></svg><span id="pg-play-text">Play</span></button>
         <button type="button" id="pg-tempo-down" class="step" aria-label="Slower">&minus;</button>
-        <button type="button" id="pg-tempo-read" class="tempo-read" aria-label="Tempo; open the metronome"><b id="pg-tempo-val">72</b><small>a minute</small></button>
+        <button type="button" id="pg-tempo-read" class="tempo-read" aria-label="Tempo; open the metronome"><b id="pg-tempo-val">72</b><small>tempo</small></button>
         <button type="button" id="pg-tempo-up" class="step" aria-label="Faster">+</button>
-        <button type="button" id="pg-view" class="optbtn" aria-haspopup="dialog" aria-label="What the score shows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>View</span></button>
+        <button type="button" id="pg-view" class="optbtn" aria-haspopup="dialog" aria-label="What the score shows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Show</span></button>
         <div class="beatdots" id="pg-dots" aria-hidden="true"></div>
       </div>
     </section>
@@ -103,7 +103,7 @@
     <section id="view-tuner" class="view fit" aria-label="Tuner" hidden>
       <div class="narrow spread tuner">
         <div class="t-face">
-          <div class="t-strings" id="t-strings" aria-hidden="true"></div>
+          <div class="t-strings" id="t-strings" aria-hidden="true" style="display:none"></div>
           <div class="t-note idle" id="t-note">&ndash;</div>
           <div class="t-gauge">
             <div class="t-meter" aria-hidden="true"><div class="t-zone"></div><div class="t-ticks"><i></i><i></i><i></i><i></i><i></i></div><div class="t-needle" id="t-needle"></div></div>
@@ -123,7 +123,7 @@
       <div class="two-col">
         <div class="col-board">
           <div class="seg" id="ear-levels" role="group" aria-label="Which notes can come up"></div>
-          <div class="row2 scoreline" aria-live="polite"><span>First time <b id="ear-score">0 of 0</b></span><span>In a row <b id="ear-streak">0</b></span><span>Best <b id="ear-best">0</b></span></div>
+          <div class="row2 scoreline" aria-live="polite"><span id="ear-score-line">Right first time <b id="ear-score">0 of 0</b></span><span class="ear-run">Run <b id="ear-streak">0</b> <small>best <span id="ear-best">0</span></small></span></div>
           <div class="board-row"><div class="board-wrap"><svg id="ear-fb" class="fb" role="group" aria-label="Fingerboard: tap the note you heard"></svg></div></div>
           <div class="strip">
             <div class="strip-line"><p class="strip-hint ear-msg" id="ear-msg" aria-live="polite"></p><button type="button" id="ear-dots" class="mini-toggle" aria-label="What the dots show"></button></div>
@@ -134,11 +134,11 @@
           <div class="card"><h2>How it works</h2><p>Tap New note. You hear the home note of the key first, then a mystery note. Tap the dot you think it was.</p></div>
         </div>
       </div>
-      <div class="bar bar-4">
+      <div class="bar bar-4 bar-ear">
         <button type="button" id="ear-new" class="primary">New note</button>
         <button type="button" id="ear-again" class="ghost">Again</button>
-        <button type="button" id="ear-home" class="ghost">Home note</button>
-        <button type="button" id="ear-show" class="ghost">Show me</button>
+        <button type="button" id="ear-home" class="ghost" aria-label="Play the home note">Home</button>
+        <button type="button" id="ear-show" class="ghost" aria-label="Show me the answer">Answer</button>
       </div>
     </section>
 

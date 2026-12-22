@@ -487,3 +487,51 @@ textarea{resize:vertical;min-height:64px}
 .t-note.idle{font-size:clamp(56px,10cqh,80px)}
 .top-right{flex:none}
 .topkey .tk-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 2026-12 refine: bigger, clearer, a little depth */
+body{font-size:18px}
+.card{box-shadow:0 1px 2px rgba(20,40,30,.06),0 3px 10px rgba(20,40,30,.05)}
+.board-wrap,.staff-scroll.mini,.t-face,.pg-score{box-shadow:0 1px 2px rgba(20,40,30,.06),0 3px 10px rgba(20,40,30,.05)}
+:root[data-theme="dark"] .card,:root[data-theme="dark"] .t-face{box-shadow:none}
+.t-face{border:0}
+.tabs button{font-size:13.5px;gap:2px}
+.tabs svg{width:27px;height:27px}
+.tabs button[aria-current="page"] svg{stroke-width:2.3}
+.seg{height:50px}
+.seg button{font-size:17px}
+.row2{height:48px;gap:8px}
+.row2>button{height:44px;font-size:17px}
+.row2 .row2-cap{font-size:14px}
+.row2.scoreline{font-size:15.5px;padding:0 2px}
+.row2.scoreline b{font-size:19px}
+.row2.scoreline small{font-size:14px;color:var(--muted);margin-left:6px}
+.grid>button{height:48px;font-size:16.5px}
+.hint,.strip-hint{font-size:16px}
+.card h2,.drawer-head h2{font-size:16px;letter-spacing:0}
+.mini-toggle{height:38px;border-radius:19px;font-size:15.5px;padding:0 16px;display:inline-flex;align-items:center;gap:6px}
+.mini-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.strip-line{height:42px}
+.bar>button:not(.step),.bar .refs button{font-size:17.5px;height:54px}
+.tempo-read b{font-size:28px}
+.tempo-read small{font-size:12.5px;letter-spacing:.02em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.optbtn{font-size:12.5px!important;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+.step{width:50px;height:50px}
+.bar-tuner .refs button{font-size:24px}
+.bar-tuner .refs button.on{background:var(--accent);color:var(--accent-ink)}
+.t-note{font-size:clamp(96px,22cqh,160px)}
+.t-status{font-size:18px}
+.routine label{font-size:18px}
+.menu-row b,.menu-list b{font-size:18px}
+.topkey .tk-name{font-size:25px}
+@media (max-width:374px){
+  body{font-size:17px}
+  .seg button,.row2>button{font-size:15.5px}
+  .bar>button:not(.step),.bar .refs button{font-size:16px}
+  .step{width:42px;height:42px}
+}
+
+.bar-ear{grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,1fr))}
+@media (min-width:760px){.bar-ear{grid-template-columns:200px repeat(3,150px)}}
+
+/* Live tuner: no CSS easing on the needle (the code glides it every frame), moved on the GPU */
+.t-needle{transition:background .12s,opacity .12s;will-change:transform}

@@ -141,7 +141,6 @@ const ScalesUI = (() => {
     $('#arp-range-field').hidden = S.pattern !== 'arpeggio' || arpOpts.length < 2;
     choice($('#chips-arp-range'), arpOpts.map((o) => ({ id: o.id, label: { oct1: arpOpts.length > 2 ? 'Low' : 'One octave', oct2: 'High', two: 'Both', full: 'All' }[o.id], title: o.title })), range, (id) => { S.arpRange = id; Store.save(); render(); });
     $('#sw-alt').checked = !!S.showAlt;
-    $('#play-opts-cap').textContent = ex.rhythm.short;
     choice($('#chips-bowing'), ex.rhythm.bowings, bowing, set('bowing'));
     const home = noteName(key.tonic);
     choice($('#chips-drone'), [{ id: 'off', label: 'Off' }, { id: 'tonic', label: home }, { id: 'fifth', label: home + ' + ' + noteName(key.degrees[4]) }], S.drone, (id) => { S.drone = id; render(); });

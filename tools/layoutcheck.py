@@ -13,7 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 url = (ROOT / "dist" / "preview" / "index.html").as_uri()
 SIZES = [("iPhone 14, Home Screen", 390, 763), ("iPhone 14, Safari", 390, 664), ("iPhone SE, Home Screen", 375, 647),
          ("iPhone Pro Max, Home Screen", 430, 851), ("small Android", 360, 700), ("iPad portrait", 820, 1180)]
-GROUPS = ["#seg-pattern button", "#scales-row2 button", "#ear-levels button", "#view-ear .bar button",
+GROUPS = ["#seg-pattern button", "#scales-row2 button", "#ear-levels button", "#view-ear .bar button.ghost",
           "#t-refs button", "#chips-rhythm button", "#chips-bowing button", "#chips-drone button", ".tabs button"]
 problems = []
 

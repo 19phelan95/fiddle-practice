@@ -4,6 +4,7 @@
 const TunerUI = (() => {
   const S = Store.data.settings;
   let stream = null, src = null, analyser = null, buf = null, timer = null, hist = [], lastHeard = 0, listening = false;
+  let shown = null, shownNote = null, lastText = 0;   // the needle glides towards each new reading; the words change at most ~6 times a second
   let ref = null, refTimer = null;
 
   function status(text, good) {
@@ -15,8 +16,8 @@ const TunerUI = (() => {
     $('#t-note').innerHTML = '&ndash;';
     $('#t-note').classList.add('idle');
     $('#t-needle').className = 't-needle';
-    $('#t-needle').style.left = '50%';
-    $$('#t-strings span').forEach((s) => s.classList.remove('on'));
+    $('#t-needle').style.transform = '';
+    $$('#t-strings span, #t-refs button').forEach((s) => s.classList.remove('on'));
     status(listening
       ? (S.tunerMode === 'strings' ? 'Listening. Bow one open string, long and steady.' : 'Listening. Play any note, long and steady.')
       : 'Press Listen and bow one string. Or tap G, D, A or E to hear that note.');
@@ -33,6 +34,7 @@ const TunerUI = (() => {
       target = STRINGS[si].midi;
       label = STRINGS[si].name;
       $$('#t-strings span').forEach((s, i) => s.classList.toggle('on', i === si));
+      $$('#t-refs button').forEach((b, i) => b.classList.toggle('on', i === si));
       $('#t-note').innerHTML = esc(label) + '<small>string</small>';
     } else {
       target = Math.round(mf);
@@ -41,11 +43,18 @@ const TunerUI = (() => {
       if (target >= LOW_MIDI && target <= HIGH_MIDI) extra = ' ' + n.name + ' is ' + fingerText(positionsFor(n)[0]) + '.';
       $('#t-note').textContent = label;
     }
-    const cents = (mf - target) * 100;
+    const raw = (mf - target) * 100;
+    // Same note: glide quickly towards the new reading. New note: jump straight there.
+    shown = (shownNote === target && shown != null) ? shown + (raw - shown) * 0.45 : raw;
+    shownNote = target;
+    const cents = shown;
     const needle = $('#t-needle');
-    needle.style.left = (50 + Math.max(-50, Math.min(50, cents)) * 0.8) + '%';
-    const good = Math.abs(cents) <= 6;
+    needle.style.transform = 'translateX(' + (Math.max(-50, Math.min(50, cents)) * 0.8 / 100 * needle.parentNode.clientWidth) + 'px)';
+    const good = Math.abs(cents) <= 5;
     needle.className = 't-needle live' + (good ? ' good' : '');
+    const now = performance.now();
+    if (now - lastText < 160) return;
+    lastText = now;
     let text;
     if (good) text = 'In tune.';
     else if (strings) {
@@ -64,16 +73,23 @@ const TunerUI = (() => {
     analyser.getFloatTimeDomainData(buf);
     const r = detectPitch(buf, Sound.ctx.sampleRate);
     const now = performance.now();
-    if (r && r.clarity > 0.8 && r.freq > 180 && r.freq < 2700) {
+    if (r && r.clarity > 0.85 && r.freq > 180 && r.freq < 2700) {
+      // Drop a single reading that jumps an octave or more away (a bow change or a harmonic), unless it repeats.
+      const prev = hist[hist.length - 1];
       hist.push(r.freq);
-      if (hist.length > 5) hist.shift();
+      if (hist.length > 3) hist.shift();
+      if (prev && Math.abs(Math.log2(r.freq / prev)) > 0.9 && !(hist.length > 2 && Math.abs(Math.log2(hist[hist.length - 2] / r.freq)) < 0.05)) { lastHeard = now; return; }
       lastHeard = now;
-      const sorted = hist.slice().sort((a, b) => a - b);
-      show(sorted[sorted.length >> 1]);
-    } else if (now - lastHeard > 900) {
-      hist = [];
+      show(r.freq);
+    } else if (now - lastHeard > 600) {
+      hist = []; shown = shownNote = null;
       idle();
     }
+  }
+  function loop() {
+    if (!listening) return;
+    sample();
+    timer = requestAnimationFrame(loop);
   }
 
   function fail(text) {
@@ -115,18 +131,18 @@ const TunerUI = (() => {
       return;
     }
     analyser = c.createAnalyser();
-    analyser.fftSize = 4096;
+    analyser.fftSize = 2048;   // ~43 ms of sound: enough for the G string, short enough to feel instant
     src.connect(analyser);
     buf = new Float32Array(analyser.fftSize);
-    hist = []; lastHeard = 0; listening = true;
-    timer = setInterval(sample, 70);
+    hist = []; lastHeard = 0; listening = true; shown = shownNote = null; lastText = 0;
+    timer = requestAnimationFrame(loop);
     $('#t-listen').textContent = 'Stop';
     idle();
     App.refreshWake();
   }
 
   function stop() {
-    clearInterval(timer); timer = null;
+    cancelAnimationFrame(timer); timer = null;
     if (stream) stream.getTracks().forEach((t) => t.stop());
     if (src) { try { src.disconnect(); } catch (e) { /* already gone */ } }
     stream = src = analyser = null;
