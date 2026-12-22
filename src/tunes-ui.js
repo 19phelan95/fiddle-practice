@@ -70,6 +70,7 @@ const TunesUI = (() => {
     $('#top-tune-name').textContent = tune.title;
     $('#top-tune-sig').textContent = describe(tune);
     const w = host.clientWidth || 360;
+    drawnW = w;
     layoutW = w;
     const p = prefs();
     L = PulseGrid.layout(tune, { width: w });
@@ -165,9 +166,30 @@ const TunesUI = (() => {
     const g = host.querySelector('.pg-ev[data-id="' + id + '"]');
     if (!g) return;
     g.classList.add('on');
-    const main = $('#main'), r = g.getBoundingClientRect(), mr = main.getBoundingClientRect();
-    if (r.top < mr.top + 110 || r.bottom > mr.bottom - 90) main.scrollTo({ top: main.scrollTop + r.top - mr.top - 140, behavior: 'smooth' });
+    // keep the line being played in view, a little below the top, inside the score's own scroll box
+    const box = host.scrollHeight > host.clientHeight + 2 ? host : $('#main');
+    const r = g.getBoundingClientRect(), br = box.getBoundingClientRect();
+    const margin = Math.min(60, br.height * 0.18);
+    if (r.top < br.top + margin || r.bottom > br.bottom - margin) box.scrollTo({ top: box.scrollTop + r.top - br.top - margin, behavior: 'smooth' });
   }
+
+  /* Music view: just the score and a slim strip of controls. Comes on by itself when a phone is turned sideways
+     on Tunes (unless he left it this session), or with the full-screen button. */
+  const sideways = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
+  let onTab = false, leftThisSession = false;
+  function musicView() {
+    const want = onTab && (S.musicView || (sideways.matches && !leftThisSession));
+    const was = document.documentElement.classList.contains('music-view');
+    document.documentElement.classList.toggle('music-view', want);
+    $('#pg-focus').setAttribute('aria-pressed', String(want));
+    if (want !== was && onTab) requestAnimationFrame(() => draw());
+  }
+  function enterMusicView() { S.musicView = true; leftThisSession = false; Store.save(); musicView(); }
+  function leaveMusicView() { S.musicView = false; if (sideways.matches) leftThisSession = true; Store.save(); musicView(); }
+  sideways.addEventListener ? sideways.addEventListener('change', () => { if (!sideways.matches) leftThisSession = false; musicView(); }) : sideways.addListener(musicView);
+  // redraw when the score's box changes width (turning the phone, entering music view)
+  let drawnW = 0;
+  if (window.ResizeObserver) new ResizeObserver(() => { const w = $('#pg-score').clientWidth; if (onTab && w && Math.abs(w - drawnW) > 8) draw(); }).observe($('#pg-score'));
 
   function playing() { return Transport.st.running && Transport.st.mode === 'tune'; }
   function clearResults() { $('#pg-score').querySelectorAll('.pg-ev[class*="res-"]').forEach((g) => g.classList.remove('res-good', 'res-sharp', 'res-flat', 'res-bad')); }
@@ -313,6 +335,8 @@ const TunesUI = (() => {
     $('#tune-search').addEventListener('input', (e) => { query = e.target.value; renderLibrary(); });
     $('#tunes-unhide').addEventListener('click', () => { S.hiddenTunes = []; Store.save(); renderLibrary(); });
     $('#tunes-add').addEventListener('click', () => { App.closeSheets(); openImport(null); });
+    $('#pg-focus').addEventListener('click', () => (document.documentElement.classList.contains('music-view') ? leaveMusicView() : enterMusicView()));
+    $('#pg-exit').addEventListener('click', leaveMusicView);
     $('#pg-add').addEventListener('click', () => { App.closeSheets(); openImport(null); });
     $('#pg-tempo-read').addEventListener('click', () => App.openMetro());
     $('#imp-file').addEventListener('change', (e) => readPhotos(Array.from(e.target.files || [])));
@@ -359,7 +383,9 @@ const TunesUI = (() => {
   }
 
   return {
-    init, show() { if (!tune || Math.abs(($('#pg-score').clientWidth || 0) - layoutW) > 2) draw(); },
+    init,
+    show() { onTab = true; musicView(); if (!tune || Math.abs(($('#pg-score').clientWidth || 0) - layoutW) > 2) draw(); },
+    hide() { onTab = false; musicView(); },
     redraw: draw,
   };
 })();

@@ -8,7 +8,7 @@ const App = (() => {
     tuner: { hide: () => TunerUI.hide() },
     ear: { show: () => EarUI.show(), hide: () => EarUI.hide() },
     scales: { show: () => ScalesUI.show() },
-    tunes: { show: () => TunesUI.show() },
+    tunes: { show: () => TunesUI.show(), hide: () => TunesUI.hide() },
     log: { show: () => LogUI.show() },
   };
   let current = null, wakeLock = null, keyPick = null;
