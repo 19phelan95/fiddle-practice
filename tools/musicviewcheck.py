@@ -20,6 +20,9 @@ with sync_playwright() as p:
         if not all(btns) or len(btns) != 6: errors.append("%s: controls off screen or too small" % (vw,))
         if share < 0.75: errors.append("%s: music gets only %.0f%% of the screen" % (vw, share * 100))
         for _ in range(12): pg.click("#pg-tempo-up")
+        # start scrolled to the far end, so the score has to bring the opening notes back into view
+        pg.evaluate("(()=>{const s=document.querySelector('#pg-score');s.scrollTop=s.scrollHeight;return null})()")
+        start = pg.evaluate("document.querySelector('#pg-score').scrollTop")
         pg.click("#pg-play")
         seen = []; maxscroll = 0
         for _ in range(28):   # ~14 s: is the note being played always on screen?
@@ -28,7 +31,8 @@ with sync_playwright() as p:
             seen.append(pg.evaluate("(()=>{const g=document.querySelector('#pg-score .pg-ev.on');if(!g)return null;const r=g.getBoundingClientRect(),b=document.querySelector('#pg-score').getBoundingClientRect();return r.top>=b.top-2&&r.bottom<=b.bottom+2})()"))
         lit = [v for v in seen if v is not None]
         # a moment off screen while the smooth scroll catches up (e.g. jumping back for a repeat) is fine
-        followed = len(lit) > 10 and lit.count(False) <= 2 and maxscroll > 0
+        moved = pg.evaluate("document.querySelector('#pg-score').scrollTop") != start or maxscroll != start
+        followed = len(lit) > 10 and lit.count(False) <= 2 and (moved or start == 0)
         pg.click("#pg-play")
         if not followed: errors.append("%s: score did not follow the music" % (vw,))
         pg.click("#pg-exit"); pg.wait_for_timeout(200)

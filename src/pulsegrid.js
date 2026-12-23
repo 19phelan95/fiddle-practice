@@ -67,6 +67,18 @@ const PulseGrid = (() => {
   }
   const heightOf = (r) => r.ending + r.chord + r.above + r.staff + r.below + r.names + r.counts + r.pulse + r.gap;
 
+  const MULTI_MIN = 16;
+  /* Closest two onsets in one bar (floored at a 32nd), so each line can be spaced for its own rhythm. */
+  function barGap(m) {
+    let g = 1;
+    const ons = m.events.map((e) => e.onset).concat([m.dur]);
+    for (let i = 1; i < ons.length; i++) { const d = RR.num(RR.sub(ons[i], ons[i - 1])); if (d > 0) g = Math.min(g, d); }
+    return Math.max(g, 1 / 8);
+  }
+
+  /* Lines of 4 bars where they fit, else 2, else 1, so 8-bar parts keep their phrase shape; a part always starts a
+     new line. Each line has one exact time scale (x = T + S × onset within the line), sized to the quickest notes
+     in that line rather than the quickest notes anywhere in the tune, and stretched to use the width. */
   function layout(tune, opts) {
     const W = Math.max(280, opts.width || 600);
     const rows = rowsFor(tune), sysH = heightOf(rows);
@@ -74,46 +86,86 @@ const PulseGrid = (() => {
     const gap = minGap(tune);
     const Qmax = Math.max(...tune.measures.map((m) => RR.num(m.Q)), 1);
     const G1 = headerWidth(tune, true) + 10, G = headerWidth(tune, false) + 10;   // room for a repeat sign after the header
-    const usable = W - margin * 2 - G1 - 4;
-    // On a narrow screen let the closest notes come down to 12px apart so one whole bar still fits (quick triplets in hornpipes); never closer.
-    const m0 = tune.measures[0];
-    const pick = m0 && m0.pickup ? RR.num(m0.dur) : 0;   // the first line also carries the pickup
-    let spacing = MIN_SPACING;
-    if ((spacing / gap) * (Qmax + pick) > usable) spacing = Math.max(12, usable * gap / (Qmax + pick));
-    const Smin = spacing / gap;
-    let perLine = Math.max(1, Math.floor(usable / (Smin * Qmax)));
-    if (opts.barsPerLine) perLine = Math.min(perLine, opts.barsPerLine);
-    if (pick && Smin * (perLine * Qmax + pick) > usable && perLine > 1) perLine--;
-    let S = Math.min(usable / (perLine * Qmax + pick), Smin * 2.6, 190);
-    S = Math.max(S, Smin);
+    const ms = tune.measures;
 
+    // Group each counted bar with any pickup (or split-bar pickup) just before it.
+    const units = [];
+    let pend = [];
+    ms.forEach((m, i) => {
+      if (m.pickup && i < ms.length - 1) { pend.push(i); return; }
+      units.push({ idx: pend.concat(i), startsPart: !!(ms[pend.length ? pend[0] : i].repeatStart) || pend.length > 0 && i > 0 && pend[0] > 0 });
+      pend = [];
+    });
+    if (pend.length) units.push({ idx: pend, startsPart: false });
+
+    const durOf = (u) => u.idx.reduce((a, i) => a + RR.num(ms[i].dur), 0);
+    const egressOf = (u) => u.idx.reduce((a, i) => a + (ms[i].repeatEnd ? REPEAT_EGRESS : 0), 0);
+    const gapOf = (u) => Math.min(...u.idx.map((i) => barGap(ms[i])));
+    const want = opts.barsPerLine ? [opts.barsPerLine] : W >= 900 ? [8, 4, 2, 1] : [4, 2, 1];
+
+    function spacingFor(group, usable) {
+      const g = Math.min(...group.map(gapOf));
+      const d = group.reduce((a, u) => a + durOf(u), 0), e = group.reduce((a, u) => a + egressOf(u), 0);
+      let spacing = MIN_SPACING;
+      if ((spacing / g) * d + e > usable) spacing = (usable - e) * g / d;
+      return { Smin: spacing / g, spacing, d, e };
+    }
+
+    // Plan the lines
+    const lines = [];
+    let k = 0;
+    while (k < units.length) {
+      const first = lines.length === 0;
+      const usable = W - margin * 2 - (first ? G1 : G) - 4;
+      // how far until the next part starts (never run a line across into a new part)
+      let partEnd = units.length;
+      for (let j = k + 1; j < units.length; j++) if (units[j].startsPart) { partEnd = j; break; }
+      let chosen = null;
+      for (const n of want) {
+        const group = units.slice(k, Math.min(k + n, partEnd));
+        const fit = spacingFor(group, usable);
+        // a fuller line may come down to 16px between its closest notes (any closer gets hard to read)
+        if (fit.spacing >= MULTI_MIN - 0.01 || group.length === 1) { chosen = { n, group, fit, usable }; break; }
+      }
+      // A single bar may squeeze to 12px between the closest notes before it spills over.
+      if (chosen.group.length === 1 && chosen.fit.spacing < 12) chosen.fit = { ...chosen.fit, Smin: 12 / gapOf(chosen.group[0]) };
+      lines.push(chosen);
+      k += chosen.group.length;
+    }
+
+    // A line with fewer bars than the rest (the first line, an ending) shouldn't stretch far wider than its neighbours.
+    const natural = lines.map((ln) => Math.max(Math.min((ln.usable - ln.fit.e) / Math.max(ln.fit.d, ln.n * Qmax), ln.fit.Smin * 2.6, 190), ln.fit.Smin));
+    const nMax = Math.max(...lines.map((ln) => ln.group.length));
+    const ref = natural.filter((_, i) => lines[i].group.length === nMax).sort((x, y) => x - y);
+    const Sref = ref.length ? ref[ref.length >> 1] : Infinity;
     const systems = [];
-    let sys = null, x = 0, count = 0;
-    const startSystem = (first) => {
-      sys = { index: systems.length, y: systems.length * sysH, gutter: first ? G1 : G, showMeter: first, bars: [], left: margin };
+    let wide = W;
+    lines.forEach((ln, li) => {
+      const first = li === 0;
+      const gutter = first ? G1 : G;
+      // Stretch to the width this line would take with its full number of bars, so a short last line isn't spread out.
+      const fullD = Math.max(ln.fit.d, ln.n * Qmax + (ln.fit.d - ln.group.length * Qmax > 0 ? ln.fit.d - ln.group.length * Qmax : 0));
+      let S = Math.min((ln.usable - ln.fit.e) / fullD, ln.fit.Smin * 2.6, 190);
+      if (ln.group.length < nMax) S = Math.min(S, Sref * 1.15);
+      S = Math.max(S, ln.fit.Smin);
+      const sys = { index: li, y: li * sysH, gutter, showMeter: first, bars: [], left: margin, S };
+      let x = margin + gutter;
+      ln.group.forEach((u) => u.idx.forEach((i) => {
+        const m = ms[i], dur = RR.num(m.dur), egress = m.repeatEnd ? REPEAT_EGRESS : 0;
+        if (i > 0 && RR.cmp(m.Q, ms[i - 1].Q) !== 0 && sys.bars.length === 0) sys.showMeter = true;
+        const left = x, T = left + P;
+        sys.bars.push({ measure: m, index: i, left, T, right: left + S * dur, egress, S, timeZero: T - (m.pickup ? S * (RR.num(m.Q) - dur) : 0) });
+        x = left + S * dur + egress;
+      }));
+      sys.right = x;
+      if (sys.showMeter && li > 0) sys.gutter = G1;
+      wide = Math.max(wide, sys.right + margin);
       systems.push(sys);
-      x = margin + sys.gutter; count = 0;
-    };
-    startSystem(true);
-    tune.measures.forEach((m, i) => {
-      const dur = RR.num(m.dur);
-      const egress = m.repeatEnd ? REPEAT_EGRESS : 0;
-      const width = S * dur + egress;
-      const onlyPickup = count === 0;
-      const forceBreak = i > 0 && m.repeatStart && count > 0 && !onlyPickup;
-      if (count > 0 && (count >= perLine || forceBreak || x + width > W - margin + 0.5)) startSystem(false);
-      if (i > 0 && RR.cmp(m.Q, tune.measures[i - 1].Q) !== 0 && count === 0) sys.showMeter = true;
-      const left = x, T = left + P;
-      sys.bars.push({ measure: m, index: i, left, T, right: left + S * dur, egress, timeZero: T - (m.pickup ? S * (RR.num(m.Q) - dur) : 0) });
-      x = left + width; if (!m.pickup) count++;
     });
-    systems.forEach((s) => {
-      s.right = s.bars.length ? s.bars[s.bars.length - 1].right + s.bars[s.bars.length - 1].egress : s.left + s.gutter;
-      if (s.showMeter && s.index > 0) s.gutter = G1;
-    });
-    const xOf = (bar, onset) => bar.T + S * RR.num(onset);
-    const wide = Math.max(W, ...systems.map((s2) => s2.right + margin));
-    return { S, P, W: Math.ceil(wide), systems, height: systems.length * sysH + 4, xOf, perLine, tooTight: wide > W + 0.5, gap, rows, sysH };
+    const xOf = (bar, onset) => bar.T + bar.S * RR.num(onset);
+    const S0 = systems.length ? systems[0].S : MIN_SPACING / gap;
+    const perLine = Math.max(...lines.map((l) => l.group.length), 1);
+    return { S: S0, P, W: Math.ceil(wide), systems, height: systems.length * sysH + 4, xOf, perLine, tooTight: wide > W + 0.5, gap, rows, sysH };
   }
 
   /* ---------- drawing ---------- */
@@ -187,7 +239,7 @@ const PulseGrid = (() => {
 
   function render(tune, L, show) {
     const out = [];
-    const S = L.S;
+    let S = L.S;
     const noteX = {};   // event id -> x, for playhead and tests
     const ROWS = L.rows || ROWS_DEFAULT;
     L.systems.forEach((sys) => {
@@ -204,6 +256,7 @@ const PulseGrid = (() => {
       out.push('<g class="pg-sys" data-sys="' + sys.index + '">');
 
       // beat shading and grid (under everything, only in the timed area)
+      S = sys.S || L.S;
       sys.bars.forEach((bar) => {
         const m = bar.measure, Q = RR.num(m.Q);
         const vStart = bar.timeZero;

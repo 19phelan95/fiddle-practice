@@ -47,7 +47,9 @@ const TunerUI = (() => {
       if (!open) { g.beginPath(); g.moveTo(x, yOf(p.c)); open = true; } else { g.lineTo(x, yOf(p.c)); g.stroke(); g.beginPath(); g.moveTo(x, yOf(p.c)); }
     });
     if (open) g.stroke();
-    if (listening) traceRaf = requestAnimationFrame(drawTrace);
+    // keep animating only while there is a line still scrolling across; in silence the trace rests (saves battery)
+    const lastSound = trace.reduce((t, p) => (p.c != null ? p.t : t), 0);
+    if (listening && now - lastSound < TRACE_SECS * 1000 + 200) traceRaf = requestAnimationFrame(drawTrace);
   }
 
   function idle() {

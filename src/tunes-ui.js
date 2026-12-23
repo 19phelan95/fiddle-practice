@@ -69,7 +69,7 @@ const TunesUI = (() => {
     tune = ABC.parse(rec.abc);
     $('#top-tune-name').textContent = tune.title;
     $('#top-tune-sig').textContent = describe(tune);
-    const w = host.clientWidth || 360;
+    const w = innerW(host) || 360;   // the box's own padding isn't drawing room
     drawnW = w;
     layoutW = w;
     const p = prefs();
@@ -184,12 +184,26 @@ const TunesUI = (() => {
     $('#pg-focus').setAttribute('aria-pressed', String(want));
     if (want !== was && onTab) requestAnimationFrame(() => draw());
   }
+  /* Which side is the camera notch on? iOS pads both sides equally when sideways, but only one side needs it. */
+  function notchSide() {
+    let a = screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : window.orientation;
+    if (typeof a !== 'number') a = 0;
+    a = ((a % 360) + 360) % 360;
+    const root = document.documentElement;
+    root.classList.toggle('notch-left', a === 90);
+    root.classList.toggle('notch-right', a === 270);
+  }
+  notchSide();
+  window.addEventListener('orientationchange', () => setTimeout(notchSide, 50));
+  if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', notchSide);
+
   function enterMusicView() { S.musicView = true; leftThisSession = false; Store.save(); musicView(); }
   function leaveMusicView() { S.musicView = false; if (sideways.matches) leftThisSession = true; Store.save(); musicView(); }
   sideways.addEventListener ? sideways.addEventListener('change', () => { if (!sideways.matches) leftThisSession = false; musicView(); }) : sideways.addListener(musicView);
   // redraw when the score's box changes width (turning the phone, entering music view)
   let drawnW = 0;
-  if (window.ResizeObserver) new ResizeObserver(() => { const w = $('#pg-score').clientWidth; if (onTab && w && Math.abs(w - drawnW) > 8) draw(); }).observe($('#pg-score'));
+  function innerW(el) { const cs = getComputedStyle(el); return el.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0); }
+  if (window.ResizeObserver) new ResizeObserver(() => { const w = innerW($('#pg-score')); if (onTab && w > 0 && Math.abs(w - drawnW) > 8) draw(); }).observe($('#pg-score'));
 
   function playing() { return Transport.st.running && Transport.st.mode === 'tune'; }
   function clearResults() { $('#pg-score').querySelectorAll('.pg-ev[class*="res-"]').forEach((g) => g.classList.remove('res-good', 'res-sharp', 'res-flat', 'res-bad')); }
@@ -384,7 +398,7 @@ const TunesUI = (() => {
 
   return {
     init,
-    show() { onTab = true; musicView(); if (!tune || Math.abs(($('#pg-score').clientWidth || 0) - layoutW) > 2) draw(); },
+    show() { onTab = true; musicView(); if (!tune || Math.abs((innerW($('#pg-score')) || 0) - layoutW) > 2) draw(); },
     hide() { onTab = false; musicView(); },
     redraw: draw,
   };

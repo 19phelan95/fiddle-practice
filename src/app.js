@@ -20,8 +20,9 @@ const App = (() => {
     const small = phone.matches;
     (small ? $('#about-stave-slot') : $('#card-stave')).appendChild($('#staff'));
     (small ? $('#play-drawer-body') : $('#card-play')).appendChild($('#play-fields'));
-    (small ? $('#about-sheet-body') : $('#about-slot')).appendChild($('#about-cards'));
-    if (!small) { ScalesUI.closeDrawer(); $('#sheet-about').hidden = true; }
+    // The key notes are reading, not playing: on every screen size they live behind ⋯ › About this key.
+    $('#about-sheet-body').appendChild($('#about-cards'));
+    if (!small) ScalesUI.closeDrawer();
   }
   let resizeTimer = null;
   window.addEventListener('resize', () => {

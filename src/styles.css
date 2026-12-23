@@ -353,7 +353,7 @@ textarea{resize:vertical;min-height:64px}
   .bar-tuner{grid-template-columns:220px repeat(4,80px)}
   .bar-log{grid-template-columns:240px 100px 100px}
   .narrow.spread{min-height:520px}
-  @supports (height:1cqh){.board-row{height:clamp(400px,calc(100cqh - 200px),580px)}}
+  @supports (height:1cqh){.board-row{height:clamp(340px,calc(100cqh - 246px),580px)}}   /* leaves room for the rows above and the Names line below */
 }
 
 /* PulseGrid score: white paper, dark notation, quiet green pulse */
@@ -613,3 +613,53 @@ body{font-size:18px}
 /* Tuner: the pitch trace fills what used to be empty card */
 .t-face{justify-content:flex-start;gap:clamp(8px,2.5cqh,18px);padding-top:clamp(8px,3cqh,24px)}
 .t-trace{flex:1 1 0;min-height:70px;width:100%;display:block;border-radius:10px;background:var(--paper)}
+
+.music-view #view-tunes .pg-score{padding-right:6px}
+/* Wide, short screens (iPad sideways): the play-along switches go two across and the cards tighten, so nothing scrolls */
+@media (min-width:1000px) and (max-height:900px){
+  #view-scales .switch-list{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}
+  #view-scales .col-side .card{padding-top:10px;padding-bottom:10px}
+  #view-scales .col-side .grid>button,#view-scales .col-side .seg{height:44px}
+  #view-scales .col-side .field-label,#view-scales .col-side h2{margin-bottom:4px}
+  #view-scales .col-main{min-height:0}
+  #view-scales .board-wrap{flex:1 1 0;min-height:0}
+}
+@media (min-width:1000px) and (max-height:900px){
+  #view-scales .col-side{padding-bottom:0;gap:10px}
+  #view-scales .switch-list label{min-height:44px;padding-top:2px;padding-bottom:2px}
+  #view-scales .col-side .card>*+*{margin-top:6px}
+  #view-scales .strip{height:auto}
+}
+@media (min-width:1000px) and (max-height:900px){
+  /* the options column keeps to the screen; on the shortest iPads it scrolls on its own, the page never does */
+  #view-scales .two-col{align-items:stretch;height:calc(100cqh - 76px);min-height:0;flex:none}
+  #view-scales .col-side{min-height:0}
+  #view-scales .col-board{position:static}
+  #view-scales .col-side{max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  #view-scales .col-side .card{flex:none}
+}
+/* Practice: ticked steps fold to one quiet line, so the list shortens as he goes */
+.routine li:has(input:checked) label{min-height:36px;padding:2px 0}
+.routine li:has(input:checked) label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+/* Short phones: a tighter timer card and routine */
+@media (max-height:700px) and (max-width:759px){
+  #view-log .today{padding-top:10px;padding-bottom:10px}
+  #view-log .timer{font-size:46px;line-height:1}
+  #view-log .today-btns{margin-top:8px}
+  #view-log .today-btns button{height:44px}
+  #view-log .today .week{margin-top:8px;padding-top:6px}
+  #view-log .today .week .cal button{height:28px;font-size:12.5px}
+  #view-log .today .week .cal-head{margin-bottom:2px}
+  .routine label{min-height:40px;padding:3px 0;font-size:16px;gap:10px}
+  #view-log .card h2{margin-bottom:2px}
+}
+.routine label span{min-width:0}
+/* Music view sideways: no edge-to-edge margins on the strip (they pulled it over the music), and keep clear of the
+   camera notch only on the side it's actually on */
+@media (orientation:landscape){
+  .music-view #pg-bar{margin:0!important;left:auto;right:auto}
+  .music-view #main{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+  .music-view.notch-left #main{padding-right:max(6px,calc(env(safe-area-inset-right) - 40px))}
+  .music-view.notch-right #main{padding-left:max(6px,calc(env(safe-area-inset-left) - 40px))}
+  .music-view #view-tunes{width:100%;max-width:none;margin:0}
+}
